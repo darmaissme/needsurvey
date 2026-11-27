@@ -17,6 +17,16 @@ export async function POST(
       );
     }
 
+    if (survey.status === "draft") {
+      return NextResponse.json(
+        {
+          error:
+            "Survey ini masih berstatus Draft dan belum diterbitkan untuk responden.",
+        },
+        { status: 403 }
+      );
+    }
+
     if (survey.status === "closed") {
       return NextResponse.json(
         {

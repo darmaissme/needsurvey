@@ -17,7 +17,7 @@ interface SurveyListItem {
   adminToken: string;
   title: string;
   description: string;
-  status: "active" | "closed";
+  status: "draft" | "active" | "closed";
   questionCount: number;
   responseCount: number;
   createdAt: string;
@@ -72,7 +72,8 @@ export default function SurveyListDashboard() {
   }
 
   async function handleToggleStatus(item: SurveyListItem) {
-    const nextStatus = item.status === "closed" ? "active" : "closed";
+    const nextStatus: "active" | "closed" =
+      item.status === "active" ? "closed" : "active";
     setTogglingId(item.id);
     try {
       const res = await fetch(
@@ -249,12 +250,18 @@ export default function SurveyListDashboard() {
                     </h2>
                     <span
                       className={`inline-flex shrink-0 items-center rounded-sm px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider ${
-                        item.status === "closed"
-                          ? "bg-[#F4F4F2] text-[#52525B]"
-                          : "bg-[#F0FDF4] text-[#166534]"
+                        item.status === "draft"
+                          ? "bg-[#FFFBEB] text-[#92400E]"
+                          : item.status === "closed"
+                            ? "bg-[#F4F4F2] text-[#52525B]"
+                            : "bg-[#F0FDF4] text-[#166534]"
                       }`}
                     >
-                      {item.status === "closed" ? "Ditutup" : "Aktif"}
+                      {item.status === "draft"
+                        ? "Draft"
+                        : item.status === "closed"
+                          ? "Ditutup"
+                          : "Aktif"}
                     </span>
                   </div>
                   {item.description && (
@@ -291,11 +298,16 @@ export default function SurveyListDashboard() {
                     )}
                   </button>
                   <Link
-                    href={`/s/${item.id}`}
+                    href={
+                      item.status === "draft"
+                        ? `/s/${item.id}?preview=1&token=${item.adminToken}`
+                        : `/s/${item.id}`
+                    }
                     target="_blank"
                     className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition-colors duration-200 hover:border-[#D4D4D8] hover:text-[#18181B]"
                   >
-                    Formulir <ArrowUpRight className="h-3.5 w-3.5" />
+                    {item.status === "draft" ? "Pratinjau" : "Formulir"}{" "}
+                    <ArrowUpRight className="h-3.5 w-3.5" />
                   </Link>
                   <Link
                     href={`/r/${item.id}?token=${item.adminToken}`}
@@ -307,9 +319,17 @@ export default function SurveyListDashboard() {
                     type="button"
                     onClick={() => handleToggleStatus(item)}
                     disabled={togglingId === item.id}
-                    className="rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition-colors duration-200 hover:border-[#D4D4D8] hover:text-[#18181B] disabled:opacity-40"
+                    className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors duration-200 disabled:opacity-40 ${
+                      item.status === "draft"
+                        ? "border-[#0F5C6E] bg-[#F0F9FA] text-[#0F5C6E] hover:bg-[#0F5C6E] hover:text-white"
+                        : "border-[#E4E4E7] bg-white text-[#52525B] hover:border-[#D4D4D8] hover:text-[#18181B]"
+                    }`}
                   >
-                    {item.status === "closed" ? "Buka" : "Tutup"}
+                    {item.status === "draft"
+                      ? "Terbitkan"
+                      : item.status === "closed"
+                        ? "Buka"
+                        : "Tutup"}
                   </button>
                   <button
                     type="button"

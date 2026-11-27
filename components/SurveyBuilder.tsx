@@ -67,6 +67,7 @@ interface DraftQuestion {
 interface PublishedInfo {
   id: string;
   title: string;
+  status: "draft" | "active";
   shareUrl: string;
   resultsUrl: string;
   storageMode: StorageMode;
@@ -445,8 +446,7 @@ export default function SurveyBuilder() {
     };
   }
 
-  async function handlePublish(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function submitSurvey(targetStatus: "draft" | "active") {
     setError(null);
 
     if (!title.trim()) {
@@ -466,6 +466,7 @@ export default function SurveyBuilder() {
         body: JSON.stringify({
           title: title.trim(),
           description: description.trim(),
+          status: targetStatus,
           collectRespondentName,
           sections: sections.filter((s) => s.title.trim().length > 0),
           questions: questions.map(serializeQuestion),
@@ -478,6 +479,7 @@ export default function SurveyBuilder() {
           id: string;
           adminToken: string;
           title: string;
+          status?: "draft" | "active";
           createdAt: string;
         };
         sharePath?: string;
@@ -486,14 +488,16 @@ export default function SurveyBuilder() {
       };
 
       if (!res.ok || !data.survey || !data.sharePath || !data.resultsPath) {
-        setError(data.error ?? "Gagal mempublikasikan survey.");
+        setError(data.error ?? "Gagal menyimpan survey.");
         return;
       }
 
       const origin = window.location.origin;
+      const savedStatus = data.survey.status === "draft" ? "draft" : "active";
       const info: PublishedInfo = {
         id: data.survey.id,
         title: data.survey.title,
+        status: savedStatus,
         shareUrl: `${origin}${data.sharePath}`,
         resultsUrl: `${origin}${data.resultsPath}`,
         storageMode: data.storageMode ?? "local-file",
@@ -514,6 +518,11 @@ export default function SurveyBuilder() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handlePublish(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    await submitSurvey("active");
   }
 
   async function copyText(key: string, text: string) {
@@ -565,7 +574,10 @@ export default function SurveyBuilder() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E4E7] pb-4">
             <div>
               <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[#166534]">
-                <Check className="h-3.5 w-3.5" /> Instrumen Dipublikasikan
+                <Check className="h-3.5 w-3.5" />{" "}
+                {published.status === "draft"
+                  ? "Disimpan sebagai Draft"
+                  : "Instrumen Dipublikasikan"}
               </span>
               <h2 className="mt-1 text-xl font-semibold text-[#18181B]">
                 {published.title}
@@ -1613,15 +1625,25 @@ export default function SurveyBuilder() {
             >
               <Eye className="h-3.5 w-3.5" /> Pratinjau Responden
             </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-md bg-[#0F5C6E] px-6 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#0B4654] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F5C6E] disabled:opacity-60"
-            >
-              {submitting
-                ? "Mempublikasikan..."
-                : "Publikasikan Survey & Buat URL"}
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => void submitSurvey("draft")}
+                className="inline-flex items-center gap-2 rounded-md border border-[#D4D4D8] bg-white px-5 py-2.5 text-sm font-medium text-[#18181B] transition-colors duration-200 hover:bg-[#F4F4F2] disabled:opacity-60"
+              >
+                {submitting ? "Menyimpan..." : "Simpan sebagai Draft"}
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="inline-flex items-center gap-2 rounded-md bg-[#0F5C6E] px-6 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#0B4654] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F5C6E] disabled:opacity-60"
+              >
+                {submitting
+                  ? "Mempublikasikan..."
+                  : "Publikasikan Survey & Buat URL"}
+              </button>
+            </div>
           </div>
         </form>
       )}

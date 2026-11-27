@@ -203,7 +203,7 @@ export async function addResponse(
 
 export async function updateSurveyStatus(
   id: string,
-  status: "active" | "closed"
+  status: "draft" | "active" | "closed"
 ): Promise<Survey | null> {
   const existing = await getSurvey(id);
   if (!existing) return null;
@@ -256,7 +256,7 @@ export async function listAllSurveys(): Promise<
     adminToken: string;
     title: string;
     description: string;
-    status: "active" | "closed";
+    status: "draft" | "active" | "closed";
     questionCount: number;
     responseCount: number;
     createdAt: string;

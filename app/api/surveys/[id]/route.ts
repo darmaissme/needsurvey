@@ -15,6 +15,13 @@ export async function GET(
     );
   }
 
+  if (survey.status === "draft") {
+    return NextResponse.json(
+      { error: "Survey ini masih berstatus Draft dan belum diterbitkan." },
+      { status: 403 }
+    );
+  }
+
   if (survey.status === "closed") {
     return NextResponse.json(
       { error: "Survey ini telah ditutup dan tidak lagi menerima tanggapan." },
@@ -55,9 +62,13 @@ export async function PATCH(
   }
 
   const body = (await request.json()) as { status?: string };
-  if (body.status !== "active" && body.status !== "closed") {
+  if (
+    body.status !== "draft" &&
+    body.status !== "active" &&
+    body.status !== "closed"
+  ) {
     return NextResponse.json(
-      { error: "Status survey harus 'active' atau 'closed'." },
+      { error: "Status survey harus 'draft', 'active', atau 'closed'." },
       { status: 400 }
     );
   }

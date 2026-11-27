@@ -62,7 +62,7 @@ export interface Question {
   columns?: string[];
 }
 
-export type SurveyStatus = "active" | "closed";
+export type SurveyStatus = "draft" | "active" | "closed";
 
 export interface Survey {
   id: string;

@@ -22,10 +22,13 @@ export async function generateMetadata({
 
 async function PublicSurveyLoader({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ preview?: string; token?: string }>;
 }) {
   const { id } = await params;
+  const { preview, token } = await searchParams;
   const survey = await getSurvey(id);
 
   if (!survey) {
@@ -47,7 +50,30 @@ async function PublicSurveyLoader({
     );
   }
 
-  if (survey.status === "closed") {
+  const isAdminPreview =
+    preview === "1" && Boolean(token) && token === survey.adminToken;
+
+  if (survey.status === "draft" && !isAdminPreview) {
+    return (
+      <div className="mx-auto max-w-[680px] px-5 py-16 text-center sm:px-6">
+        <div className="rounded-md border border-[#E4E4E7] bg-white p-10">
+          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#92400E]">
+            Status Instrumen · Draft
+          </p>
+          <h1 className="mt-2 text-2xl font-semibold text-[#18181B]">
+            Survey Belum Diterbitkan
+          </h1>
+          <p className="mt-2.5 text-sm leading-relaxed text-[#52525B]">
+            Kuesioner <strong className="text-[#18181B]">{survey.title}</strong>{" "}
+            masih dalam tahap peninjauan internal dan belum dibuka untuk
+            pengisian responden.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (survey.status === "closed" && !isAdminPreview) {
     return (
       <div className="mx-auto max-w-[680px] px-5 py-16 text-center sm:px-6">
         <div className="rounded-md border border-[#E4E4E7] bg-white p-10">
@@ -72,15 +98,23 @@ async function PublicSurveyLoader({
 
   return (
     <div className="mx-auto max-w-[680px] px-5 py-8 sm:px-6 sm:py-10">
-      <PublicSurveyForm survey={publicSurvey} />
+      {isAdminPreview && (
+        <div className="mb-6 rounded-sm border border-[#FDE68A] bg-[#FFFBEB] px-4 py-2.5 font-mono text-[11px] uppercase tracking-wider text-[#92400E]">
+          Mode Pratinjau Admin · Status Survey:{" "}
+          {(survey.status ?? "active").toUpperCase()} (Tidak Merekam Jawaban)
+        </div>
+      )}
+      <PublicSurveyForm survey={publicSurvey} previewMode={isAdminPreview} />
     </div>
   );
 }
 
 export default function PublicSurveyPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ preview?: string; token?: string }>;
 }) {
   return (
     <Suspense
@@ -93,7 +127,7 @@ export default function PublicSurveyPage({
         </div>
       }
     >
-      <PublicSurveyLoader params={params} />
+      <PublicSurveyLoader params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

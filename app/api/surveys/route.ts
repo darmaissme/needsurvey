@@ -84,6 +84,7 @@ export async function POST(request: Request) {
     const body = (await request.json()) as {
       title?: string;
       description?: string;
+      status?: "draft" | "active";
       collectRespondentName?: boolean;
       sections?: Partial<SurveySection>[];
       questions?: Partial<Question>[];
@@ -340,7 +341,7 @@ export async function POST(request: Request) {
       description,
       sections: sanitizedSections.length > 0 ? sanitizedSections : undefined,
       questions: sanitizedQuestions,
-      status: "active",
+      status: body.status === "draft" ? "draft" : "active",
       collectRespondentName: Boolean(body.collectRespondentName),
       createdAt: new Date().toISOString(),
     };

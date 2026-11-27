@@ -21,7 +21,10 @@ export async function GET(request: Request) {
   const storageMode = getStorageMode();
 
   if (!idsParam) {
-    return NextResponse.json({ storageMode, surveys: [] });
+    return NextResponse.json(
+      { storageMode, surveys: [] },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   }
 
   const ids = idsParam
@@ -46,10 +49,13 @@ export async function GET(request: Request) {
     })
   );
 
-  return NextResponse.json({
-    storageMode,
-    surveys: items.filter(Boolean),
-  });
+  return NextResponse.json(
+    {
+      storageMode,
+      surveys: items.filter(Boolean),
+    },
+    { headers: { "Cache-Control": "no-store, max-age=0" } }
+  );
 }
 
 export async function POST(request: Request) {

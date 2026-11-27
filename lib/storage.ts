@@ -15,11 +15,27 @@ interface LocalDb {
 
 function getUpstashConfig(): { url: string; token: string } | null {
   const url =
-    process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+    process.env.UPSTASH_REDIS_REST_URL ||
+    process.env.KV_REST_API_URL ||
+    process.env.STORAGE_REST_API_URL ||
+    process.env.STORAGE_KV_REST_API_URL;
   const token =
-    process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+    process.env.UPSTASH_REDIS_REST_TOKEN ||
+    process.env.KV_REST_API_TOKEN ||
+    process.env.STORAGE_REST_API_TOKEN ||
+    process.env.STORAGE_KV_REST_API_TOKEN;
   if (url && token) {
     return { url: url.replace(/\/$/, ""), token };
+  }
+  // Dynamic fallback for any custom prefix added in Vercel Storage
+  for (const [key, val] of Object.entries(process.env)) {
+    if (key.endsWith("_REST_API_URL") && val) {
+      const prefix = key.slice(0, -"_REST_API_URL".length);
+      const matchingToken = process.env[`${prefix}_REST_API_TOKEN`];
+      if (matchingToken) {
+        return { url: val.replace(/\/$/, ""), token: matchingToken };
+      }
+    }
   }
   return null;
 }

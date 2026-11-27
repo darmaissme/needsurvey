@@ -142,7 +142,8 @@ export default function SurveyBuilder() {
       const idsQuery = history.map((s) => s.id).join(",");
       try {
         const res = await fetch(
-          `/api/surveys${idsQuery ? `?ids=${encodeURIComponent(idsQuery)}` : ""}`
+          `/api/surveys${idsQuery ? `?ids=${encodeURIComponent(idsQuery)}` : ""}`,
+          { cache: "no-store" }
         );
         const data = (await res.json()) as {
           storageMode?: StorageMode;

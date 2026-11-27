@@ -47,6 +47,26 @@ async function PublicSurveyLoader({
     );
   }
 
+  if (survey.status === "closed") {
+    return (
+      <div className="mx-auto max-w-[680px] px-5 py-16 text-center sm:px-6">
+        <div className="rounded-md border border-[#E4E4E7] bg-white p-10">
+          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#52525B]">
+            Status Instrumen
+          </p>
+          <h1 className="mt-2 text-2xl font-semibold text-[#18181B]">
+            Pengumpulan Tanggapan Telah Ditutup
+          </h1>
+          <p className="mt-2.5 text-sm leading-relaxed text-[#52525B]">
+            Kuesioner <strong className="text-[#18181B]">{survey.title}</strong>{" "}
+            sudah tidak menerima tanggapan baru. Terima kasih atas perhatian
+            Anda.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   const { adminToken: _hidden, ...publicSurvey } = survey;
   void _hidden;
 

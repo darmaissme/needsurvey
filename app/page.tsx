@@ -46,7 +46,7 @@ export default function LandingPage() {
             <div className="flex items-baseline justify-between py-2.5">
               <dt className="text-[#52525B]">Model Pertanyaan</dt>
               <dd className="font-mono text-xs font-medium text-[#18181B]">
-                3 Format Standar
+                12 Format Standar
               </dd>
             </div>
             <div className="flex items-baseline justify-between py-2.5">
@@ -58,7 +58,7 @@ export default function LandingPage() {
             <div className="flex items-baseline justify-between py-2.5">
               <dt className="text-[#52525B]">Format Laporan</dt>
               <dd className="font-mono text-xs font-medium text-[#18181B]">
-                Ringkasan &amp; Ekspor CSV
+                Statistik · CSV · Excel · PDF
               </dd>
             </div>
           </dl>

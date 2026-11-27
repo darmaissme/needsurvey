@@ -17,6 +17,7 @@ interface SurveyListItem {
   adminToken: string;
   title: string;
   description: string;
+  status: "active" | "closed";
   questionCount: number;
   responseCount: number;
   createdAt: string;
@@ -28,6 +29,7 @@ export default function SurveyListDashboard() {
   const [search, setSearch] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const loadSurveys = useCallback(async () => {
     try {
@@ -66,6 +68,30 @@ export default function SurveyListDashboard() {
       setTimeout(() => setCopiedId((curr) => (curr === id ? null : curr)), 2000);
     } catch {
       // ignore
+    }
+  }
+
+  async function handleToggleStatus(item: SurveyListItem) {
+    const nextStatus = item.status === "closed" ? "active" : "closed";
+    setTogglingId(item.id);
+    try {
+      const res = await fetch(
+        `/api/surveys/${encodeURIComponent(item.id)}?token=${encodeURIComponent(item.adminToken)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: nextStatus }),
+        }
+      );
+      if (res.ok) {
+        setSurveys((prev) =>
+          prev.map((s) =>
+            s.id === item.id ? { ...s, status: nextStatus } : s
+          )
+        );
+      }
+    } finally {
+      setTogglingId(null);
     }
   }
 
@@ -217,9 +243,20 @@ export default function SurveyListDashboard() {
                 </div>
 
                 <div className="md:col-span-4">
-                  <h2 className="text-[15px] font-semibold text-[#18181B]">
-                    {item.title}
-                  </h2>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-[15px] font-semibold text-[#18181B]">
+                      {item.title}
+                    </h2>
+                    <span
+                      className={`inline-flex shrink-0 items-center rounded-sm px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider ${
+                        item.status === "closed"
+                          ? "bg-[#F4F4F2] text-[#52525B]"
+                          : "bg-[#F0FDF4] text-[#166534]"
+                      }`}
+                    >
+                      {item.status === "closed" ? "Ditutup" : "Aktif"}
+                    </span>
+                  </div>
                   {item.description && (
                     <p className="mt-0.5 text-xs text-[#52525B] line-clamp-1">
                       {item.description}
@@ -266,6 +303,14 @@ export default function SurveyListDashboard() {
                   >
                     Hasil
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleStatus(item)}
+                    disabled={togglingId === item.id}
+                    className="rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition-colors duration-200 hover:border-[#D4D4D8] hover:text-[#18181B] disabled:opacity-40"
+                  >
+                    {item.status === "closed" ? "Buka" : "Tutup"}
+                  </button>
                   <button
                     type="button"
                     onClick={() => handleDelete(item)}

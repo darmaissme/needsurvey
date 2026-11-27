@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  buildDataDictionary,
   computeSummary,
   getResponses,
   getStorageMode,
@@ -31,14 +32,19 @@ export async function GET(
 
   const responses = await getResponses(id);
   const summary = computeSummary(survey, responses);
+  const dataDictionary = buildDataDictionary(survey);
   const { adminToken: _hidden, ...publicSurvey } = survey;
   void _hidden;
 
-  return NextResponse.json({
-    survey: publicSurvey,
-    totalResponses: responses.length,
-    summary,
-    responses,
-    storageMode: getStorageMode(),
-  });
+  return NextResponse.json(
+    {
+      survey: publicSurvey,
+      totalResponses: responses.length,
+      summary,
+      dataDictionary,
+      responses,
+      storageMode: getStorageMode(),
+    },
+    { headers: { "Cache-Control": "no-store, max-age=0" } }
+  );
 }

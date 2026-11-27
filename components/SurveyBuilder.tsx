@@ -13,11 +13,23 @@ import {
   Eye,
   FileText,
   Info,
+  Layers,
   Pencil,
   Plus,
   Trash2,
 } from "lucide-react";
-import type { PublicSurvey, QuestionType, StorageMode } from "@/lib/types";
+import type {
+  PublicSurvey,
+  QuestionType,
+  StorageMode,
+  SurveySection,
+} from "@/lib/types";
+import {
+  DEFAULT_LIKERT_OPTIONS,
+  DEFAULT_MATRIX_COLUMNS,
+  QUESTION_CATALOG,
+  QUESTION_CATEGORIES,
+} from "@/lib/question-catalog";
 import { saveSurveyToHistory } from "@/lib/local-history";
 import PublicSurveyForm from "@/components/PublicSurveyForm";
 
@@ -27,10 +39,29 @@ interface DraftQuestion {
   prompt: string;
   description: string;
   required: boolean;
+  sectionId?: string;
   options: string[];
+  displayMode: "radio" | "dropdown";
+  allowOther: boolean;
+  minSelect: string;
+  maxSelect: string;
+  yesLabel: string;
+  noLabel: string;
+  allowNA: boolean;
+  naLabel: string;
+  minValue: string;
+  maxValue: string;
   minLabel: string;
   maxLabel: string;
   step: number;
+  unit: string;
+  decimals: number;
+  placeholder: string;
+  maxLength: string;
+  minDate: string;
+  maxDate: string;
+  rows: string[];
+  columns: string[];
 }
 
 interface PublishedInfo {
@@ -45,51 +76,90 @@ let draftSeq = 1;
 
 function makeDraftQuestion(
   type: QuestionType,
-  fixedId?: string
+  fixedId?: string,
+  sectionId?: string
 ): DraftQuestion {
   const localId = fixedId ?? `draft_${++draftSeq}`;
-  if (type === "option_choice") {
-    return {
-      localId,
-      type,
-      prompt: "",
-      description: "",
-      required: true,
-      options: ["Pilihan 1", "Pilihan 2"],
-      minLabel: "",
-      maxLabel: "",
-      step: 5,
-    };
-  }
-  if (type === "multiple_choice") {
-    return {
-      localId,
-      type,
-      prompt: "",
-      description: "",
-      required: true,
-      options: ["Opsi A", "Opsi B", "Opsi C"],
-      minLabel: "",
-      maxLabel: "",
-      step: 5,
-    };
-  }
-  return {
+  const base: DraftQuestion = {
     localId,
     type,
     prompt: "",
     description: "",
     required: true,
-    options: [],
-    minLabel: "0% (Sangat Rendah)",
-    maxLabel: "100% (Sangat Tinggi)",
+    sectionId,
+    options: ["Pilihan 1", "Pilihan 2"],
+    displayMode: "radio",
+    allowOther: false,
+    minSelect: "",
+    maxSelect: "",
+    yesLabel: "Ya",
+    noLabel: "Tidak",
+    allowNA: false,
+    naLabel: "Tidak Tahu / Tidak Berlaku",
+    minValue: "",
+    maxValue: "",
+    minLabel: "",
+    maxLabel: "",
     step: 5,
+    unit: "",
+    decimals: 0,
+    placeholder: "",
+    maxLength: "",
+    minDate: "",
+    maxDate: "",
+    rows: ["Pernyataan 1", "Pernyataan 2"],
+    columns: [...DEFAULT_MATRIX_COLUMNS],
   };
+
+  if (type === "multiple_choice") {
+    return { ...base, options: ["Opsi A", "Opsi B", "Opsi C"] };
+  }
+  if (type === "likert_scale") {
+    return { ...base, options: [...DEFAULT_LIKERT_OPTIONS] };
+  }
+  if (type === "rating_scale") {
+    return {
+      ...base,
+      minValue: "1",
+      maxValue: "5",
+      minLabel: "Sangat Rendah",
+      maxLabel: "Sangat Tinggi",
+    };
+  }
+  if (type === "percentage_scale") {
+    return {
+      ...base,
+      minLabel: "0% (Sangat Rendah)",
+      maxLabel: "100% (Sangat Tinggi)",
+      step: 5,
+    };
+  }
+  if (type === "numeric_input") {
+    return { ...base, placeholder: "Masukkan angka" };
+  }
+  if (type === "short_text") {
+    return { ...base, maxLength: "150", placeholder: "Tulis jawaban singkat..." };
+  }
+  if (type === "long_text") {
+    return { ...base, maxLength: "1000", placeholder: "Uraikan tanggapan Anda..." };
+  }
+  if (type === "ranking") {
+    return { ...base, options: ["Prioritas A", "Prioritas B", "Prioritas C"] };
+  }
+  return base;
+}
+
+function toOptionalNum(s: string): number | undefined {
+  if (!s.trim()) return undefined;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : undefined;
 }
 
 export default function SurveyBuilder() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [collectRespondentName, setCollectRespondentName] = useState(false);
+  const [sections, setSections] = useState<SurveySection[]>([]);
   const [questions, setQuestions] = useState<DraftQuestion[]>(() => [
     makeDraftQuestion("option_choice", "draft_initial_1"),
   ]);
@@ -117,8 +187,30 @@ export default function SurveyBuilder() {
     };
   }, []);
 
+  function addSection() {
+    const id = `sec_draft_${++draftSeq}`;
+    setSections((prev) => [
+      ...prev,
+      { id, title: `Bagian ${prev.length + 1}`, description: "" },
+    ]);
+  }
+
+  function updateSection(id: string, patch: Partial<SurveySection>) {
+    setSections((prev) =>
+      prev.map((s) => (s.id === id ? { ...s, ...patch } : s))
+    );
+  }
+
+  function removeSection(id: string) {
+    setSections((prev) => prev.filter((s) => s.id !== id));
+    setQuestions((prev) =>
+      prev.map((q) => (q.sectionId === id ? { ...q, sectionId: undefined } : q))
+    );
+  }
+
   function addQuestion(type: QuestionType) {
-    setQuestions((prev) => [...prev, makeDraftQuestion(type)]);
+    const defaultSection = sections.length > 0 ? sections[sections.length - 1].id : undefined;
+    setQuestions((prev) => [...prev, makeDraftQuestion(type, undefined, defaultSection)]);
   }
 
   function duplicateQuestion(index: number) {
@@ -128,6 +220,8 @@ export default function SurveyBuilder() {
         ...source,
         localId: `draft_${++draftSeq}`,
         options: [...source.options],
+        rows: [...source.rows],
+        columns: [...source.columns],
       };
       const copy = [...prev];
       copy.splice(index + 1, 0, clone);
@@ -138,6 +232,21 @@ export default function SurveyBuilder() {
   function updateQuestion(localId: string, patch: Partial<DraftQuestion>) {
     setQuestions((prev) =>
       prev.map((q) => (q.localId === localId ? { ...q, ...patch } : q))
+    );
+  }
+
+  function switchQuestionType(localId: string, nextType: QuestionType) {
+    setQuestions((prev) =>
+      prev.map((q) => {
+        if (q.localId !== localId) return q;
+        const fresh = makeDraftQuestion(nextType, q.localId, q.sectionId);
+        return {
+          ...fresh,
+          prompt: q.prompt,
+          description: q.description,
+          required: q.required,
+        };
+      })
     );
   }
 
@@ -156,35 +265,46 @@ export default function SurveyBuilder() {
     });
   }
 
-  function addOption(localId: string) {
+  function updateArrayItem(
+    localId: string,
+    field: "options" | "rows" | "columns",
+    idx: number,
+    value: string
+  ) {
+    setQuestions((prev) =>
+      prev.map((q) => {
+        if (q.localId !== localId) return q;
+        const copy = [...q[field]];
+        copy[idx] = value;
+        return { ...q, [field]: copy };
+      })
+    );
+  }
+
+  function addArrayItem(
+    localId: string,
+    field: "options" | "rows" | "columns",
+    prefix: string
+  ) {
     setQuestions((prev) =>
       prev.map((q) =>
         q.localId === localId
-          ? { ...q, options: [...q.options, `Pilihan ${q.options.length + 1}`] }
+          ? { ...q, [field]: [...q[field], `${prefix} ${q[field].length + 1}`] }
           : q
       )
     );
   }
 
-  function updateOption(localId: string, optIndex: number, value: string) {
+  function removeArrayItem(
+    localId: string,
+    field: "options" | "rows" | "columns",
+    idx: number,
+    minLen: number
+  ) {
     setQuestions((prev) =>
       prev.map((q) => {
-        if (q.localId !== localId) return q;
-        const nextOpts = [...q.options];
-        nextOpts[optIndex] = value;
-        return { ...q, options: nextOpts };
-      })
-    );
-  }
-
-  function removeOption(localId: string, optIndex: number) {
-    setQuestions((prev) =>
-      prev.map((q) => {
-        if (q.localId !== localId || q.options.length <= 2) return q;
-        return {
-          ...q,
-          options: q.options.filter((_, idx) => idx !== optIndex),
-        };
+        if (q.localId !== localId || q[field].length <= minLen) return q;
+        return { ...q, [field]: q[field].filter((_, i) => i !== idx) };
       })
     );
   }
@@ -193,56 +313,136 @@ export default function SurveyBuilder() {
     setPublished(null);
     setError(null);
     setMode("edit");
-    setTitle("Evaluasi Kualitas Layanan & Pengalaman Pasien 2026");
+    const sec1 = `sec_tpl_${++draftSeq}`;
+    const sec2 = `sec_tpl_${++draftSeq}`;
+    setSections([
+      {
+        id: sec1,
+        title: "Bagian 1 — Profil & Pengalaman Layanan",
+        description: "Informasi dasar kunjungan dan persepsi layanan.",
+      },
+      {
+        id: sec2,
+        title: "Bagian 2 — Penilaian Skala & Evaluasi",
+        description: "Penilaian kuantitatif dan prioritas peningkatan mutu.",
+      },
+    ]);
+    setTitle("Evaluasi Mutu Layanan Klinis 2026");
     setDescription(
-      "Mohon kesediaan Anda untuk mengisi penilaian singkat ini guna peningkatan standar mutu layanan kami. Seluruh tanggapan bersifat rahasia."
+      "Mohon kesediaan Anda mengisi kuesioner ini. Seluruh tanggapan bersifat anonim dan digunakan untuk evaluasi mutu layanan."
     );
     setQuestions([
       {
-        localId: `tpl_1_${++draftSeq}`,
-        type: "option_choice",
-        prompt: "Seberapa sering Anda menggunakan layanan kami dalam 6 bulan terakhir?",
-        description: "Pilih satu jawaban yang paling sesuai.",
-        required: true,
-        options: [
-          "Lebih dari 5 kali",
-          "2 hingga 5 kali",
-          "1 kali",
-          "Baru pertama kali",
-        ],
-        minLabel: "",
-        maxLabel: "",
-        step: 5,
+        ...makeDraftQuestion("option_choice", `tpl_${++draftSeq}`, sec1),
+        prompt: "Frekuensi kunjungan Anda dalam 6 bulan terakhir?",
+        options: ["Lebih dari 5 kali", "2–5 kali", "1 kali", "Baru pertama kali"],
       },
       {
-        localId: `tpl_2_${++draftSeq}`,
-        type: "multiple_choice",
-        prompt: "Aspek pelayanan apa saja yang menurut Anda sudah memenuhi standar?",
-        description: "Anda dapat memilih lebih dari satu aspek.",
-        required: true,
-        options: [
-          "Ketepatan waktu pelayanan",
-          "Kejelasan informasi dan prosedur",
-          "Sikap dan komunikasi staf",
-          "Kebersihan dan kenyamanan fasilitas",
-          "Kemudahan akses hasil/laporan",
-        ],
-        minLabel: "",
-        maxLabel: "",
-        step: 5,
+        ...makeDraftQuestion("binary_choice", `tpl_${++draftSeq}`, sec1),
+        prompt: "Apakah informasi prosedur dijelaskan dengan jelas sebelum tindakan?",
+        yesLabel: "Ya",
+        noLabel: "Tidak",
       },
       {
-        localId: `tpl_3_${++draftSeq}`,
-        type: "percentage_scale",
-        prompt: "Secara keseluruhan, berapa persen tingkat kepuasan Anda terhadap layanan yang diterima?",
-        description: "Tentukan nilai dari 0% hingga 100%.",
-        required: true,
-        options: [],
+        ...makeDraftQuestion("multiple_choice", `tpl_${++draftSeq}`, sec1),
+        prompt: "Aspek pelayanan apa saja yang menurut Anda sudah baik?",
+        options: [
+          "Ketepatan waktu",
+          "Komunikasi tenaga medis",
+          "Kebersihan ruang",
+          "Kejelasan administrasi",
+        ],
+        allowOther: true,
+      },
+      {
+        ...makeDraftQuestion("likert_scale", `tpl_${++draftSeq}`, sec2),
+        prompt: "Staf merespons pertanyaan saya dengan sopan dan informatif.",
+        allowNA: true,
+      },
+      {
+        ...makeDraftQuestion("percentage_scale", `tpl_${++draftSeq}`, sec2),
+        prompt: "Berapa persen tingkat kepuasan Anda secara keseluruhan?",
         minLabel: "0% (Sangat Tidak Puas)",
         maxLabel: "100% (Sangat Puas)",
-        step: 5,
+      },
+      {
+        ...makeDraftQuestion("numeric_input", `tpl_${++draftSeq}`, sec2),
+        prompt: "Berapa lama waktu tunggu Anda sebelum dilayani?",
+        unit: "menit",
+        minValue: "0",
+        maxValue: "300",
+        required: false,
       },
     ]);
+  }
+
+  function serializeQuestion(q: DraftQuestion) {
+    return {
+      type: q.type,
+      prompt: q.prompt.trim(),
+      description: q.description.trim() || undefined,
+      required: q.required,
+      sectionId: q.sectionId,
+      options:
+        q.type === "option_choice" ||
+        q.type === "multiple_choice" ||
+        q.type === "likert_scale" ||
+        q.type === "ranking"
+          ? q.options.map((o) => o.trim()).filter(Boolean)
+          : undefined,
+      displayMode: q.type === "option_choice" ? q.displayMode : undefined,
+      allowOther:
+        q.type === "option_choice" || q.type === "multiple_choice"
+          ? q.allowOther
+          : undefined,
+      minSelect:
+        q.type === "multiple_choice" ? toOptionalNum(q.minSelect) : undefined,
+      maxSelect:
+        q.type === "multiple_choice" ? toOptionalNum(q.maxSelect) : undefined,
+      yesLabel: q.type === "binary_choice" ? q.yesLabel : undefined,
+      noLabel: q.type === "binary_choice" ? q.noLabel : undefined,
+      allowNA: q.type === "likert_scale" ? q.allowNA : undefined,
+      naLabel: q.type === "likert_scale" && q.allowNA ? q.naLabel : undefined,
+      minValue:
+        q.type === "rating_scale" || q.type === "numeric_input"
+          ? toOptionalNum(q.minValue)
+          : undefined,
+      maxValue:
+        q.type === "rating_scale" || q.type === "numeric_input"
+          ? toOptionalNum(q.maxValue)
+          : undefined,
+      minLabel:
+        q.type === "rating_scale" || q.type === "percentage_scale"
+          ? q.minLabel
+          : undefined,
+      maxLabel:
+        q.type === "rating_scale" || q.type === "percentage_scale"
+          ? q.maxLabel
+          : undefined,
+      step: q.type === "percentage_scale" ? q.step : undefined,
+      unit: q.type === "numeric_input" ? q.unit : undefined,
+      decimals: q.type === "numeric_input" ? q.decimals : undefined,
+      placeholder:
+        q.type === "numeric_input" ||
+        q.type === "short_text" ||
+        q.type === "long_text"
+          ? q.placeholder
+          : undefined,
+      maxLength:
+        q.type === "short_text" || q.type === "long_text"
+          ? toOptionalNum(q.maxLength)
+          : undefined,
+      minDate: q.type === "date_input" ? q.minDate || undefined : undefined,
+      maxDate: q.type === "date_input" ? q.maxDate || undefined : undefined,
+      rows:
+        q.type === "matrix_scale"
+          ? q.rows.map((r) => r.trim()).filter(Boolean)
+          : undefined,
+      columns:
+        q.type === "matrix_scale"
+          ? q.columns.map((c) => c.trim()).filter(Boolean)
+          : undefined,
+    };
   }
 
   async function handlePublish(e: React.FormEvent<HTMLFormElement>) {
@@ -266,19 +466,9 @@ export default function SurveyBuilder() {
         body: JSON.stringify({
           title: title.trim(),
           description: description.trim(),
-          questions: questions.map((q) => ({
-            type: q.type,
-            prompt: q.prompt.trim(),
-            description: q.description.trim(),
-            required: q.required,
-            options:
-              q.type === "percentage_scale"
-                ? undefined
-                : q.options.map((o) => o.trim()).filter(Boolean),
-            minLabel: q.type === "percentage_scale" ? q.minLabel : undefined,
-            maxLabel: q.type === "percentage_scale" ? q.maxLabel : undefined,
-            step: q.type === "percentage_scale" ? q.step : undefined,
-          })),
+          collectRespondentName,
+          sections: sections.filter((s) => s.title.trim().length > 0),
+          questions: questions.map(serializeQuestion),
         }),
       });
 
@@ -342,17 +532,13 @@ export default function SurveyBuilder() {
     id: "preview",
     title: title.trim() || "Judul Instrumen (Pratinjau)",
     description: description.trim(),
+    collectRespondentName,
+    sections: sections.length > 0 ? sections : undefined,
     createdAt: "",
     questions: questions.map((q) => ({
       id: q.localId,
-      type: q.type,
+      ...serializeQuestion(q),
       prompt: q.prompt.trim() || "Rumusan pertanyaan belum diisi",
-      description: q.description.trim() || undefined,
-      required: q.required,
-      options: q.type === "percentage_scale" ? undefined : q.options,
-      minLabel: q.minLabel,
-      maxLabel: q.maxLabel,
-      step: q.step,
     })),
   };
 
@@ -398,6 +584,7 @@ export default function SurveyBuilder() {
                   setPublished(null);
                   setTitle("");
                   setDescription("");
+                  setSections([]);
                   setQuestions([makeDraftQuestion("option_choice")]);
                 }}
                 className="rounded-md bg-[#18181B] px-3.5 py-2 text-xs font-medium text-white transition-colors duration-200 hover:bg-[#27272A]"
@@ -511,7 +698,7 @@ export default function SurveyBuilder() {
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3">
           <span className="font-mono text-xs text-[#52525B]">
             {questions.length} item · estimasi ~{estimatedMinutes} menit
           </span>
@@ -535,8 +722,8 @@ export default function SurveyBuilder() {
           <PublicSurveyForm survey={previewSurvey} previewMode />
         </div>
       ) : (
-        <form onSubmit={handlePublish} className="max-w-[780px] space-y-10">
-          {/* Instrument Identity */}
+        <form onSubmit={handlePublish} className="max-w-[820px] space-y-10">
+          {/* 1. Instrument Identity */}
           <section className="space-y-5 border-b border-[#E4E4E7] pb-8">
             <div>
               <label
@@ -552,7 +739,7 @@ export default function SurveyBuilder() {
                 maxLength={200}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Contoh: Evaluasi Kualitas Layanan & Pengalaman Pasien 2026"
+                placeholder="Contoh: Evaluasi Mutu Layanan Klinis 2026"
                 aria-invalid="false"
                 className="survey-input mt-1.5 w-full rounded-md border border-[#D4D4D8] bg-white px-3.5 py-2.5 text-sm text-[#18181B] placeholder:text-[#71717A] focus:border-[#0F5C6E] focus:outline-none focus:ring-2 focus:ring-[#0F5C6E]/15"
               />
@@ -579,46 +766,137 @@ export default function SurveyBuilder() {
                 className="mt-1.5 w-full rounded-md border border-[#D4D4D8] bg-white px-3.5 py-2.5 text-sm text-[#18181B] placeholder:text-[#71717A] focus:border-[#0F5C6E] focus:outline-none focus:ring-2 focus:ring-[#0F5C6E]/15"
               />
             </div>
+
+            <div className="pt-1">
+              <label className="inline-flex items-center gap-2.5 text-xs text-[#52525B]">
+                <input
+                  type="checkbox"
+                  checked={collectRespondentName}
+                  onChange={(e) => setCollectRespondentName(e.target.checked)}
+                  className="h-4 w-4 rounded-xs border-[#D4D4D8]"
+                />
+                <span>
+                  Sertakan kolom Nama / Inisial Responden (opsional; nonaktif
+                  secara default untuk anonimitas penuh)
+                </span>
+              </label>
+            </div>
           </section>
 
-          {/* Question List (Hairline-separated) */}
+          {/* 2. Optional Sections */}
+          <section className="space-y-4 border-b border-[#E4E4E7] pb-8">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-[#18181B]">
+                  <Layers className="h-4 w-4 text-[#0F5C6E]" /> Bagian / Seksi
+                  Survey{" "}
+                  <span className="font-normal text-[#52525B]">(Opsional)</span>
+                </h2>
+                <p className="mt-0.5 text-xs text-[#52525B]">
+                  Kelompokkan pertanyaan ke dalam beberapa bagian agar
+                  kuesioner panjang lebih terstruktur.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={addSection}
+                className="inline-flex items-center gap-1 rounded-md border border-[#D4D4D8] bg-white px-3 py-1.5 text-xs font-medium text-[#18181B] transition-colors duration-150 hover:bg-[#F4F4F2]"
+              >
+                <Plus className="h-3.5 w-3.5" /> Tambah Bagian
+              </button>
+            </div>
+
+            {sections.length > 0 && (
+              <div className="space-y-2.5">
+                {sections.map((sec, idx) => (
+                  <div
+                    key={sec.id}
+                    className="grid gap-2 rounded-md border border-[#E4E4E7] bg-white p-3.5 sm:grid-cols-[1fr_1fr_auto]"
+                  >
+                    <input
+                      type="text"
+                      value={sec.title}
+                      onChange={(e) =>
+                        updateSection(sec.id, { title: e.target.value })
+                      }
+                      placeholder={`Judul Bagian ${idx + 1}`}
+                      className="rounded-sm border border-[#D4D4D8] px-3 py-1.5 text-xs font-medium text-[#18181B] focus:border-[#0F5C6E] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={sec.description ?? ""}
+                      onChange={(e) =>
+                        updateSection(sec.id, { description: e.target.value })
+                      }
+                      placeholder="Deskripsi singkat bagian (opsional)"
+                      className="rounded-sm border border-[#E4E4E7] px-3 py-1.5 text-xs text-[#52525B] focus:border-[#0F5C6E] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeSection(sec.id)}
+                      aria-label="Hapus bagian"
+                      className="rounded-sm p-1.5 text-[#71717A] hover:bg-[#FEF2F2] hover:text-[#991B1B]"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* 3. Question List */}
           <section className="divide-y divide-[#E4E4E7]">
             {questions.map((q, idx) => (
               <div key={q.localId} className="py-7 first:pt-0">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <span className="font-mono text-xs font-medium text-[#0F5C6E]">
-                      PERTANYAAN {String(idx + 1).padStart(2, "0")}
+                      Q{String(idx + 1).padStart(2, "0")}
                     </span>
                     <select
                       aria-label={`Tipe pertanyaan ${idx + 1}`}
                       value={q.type}
-                      onChange={(e) => {
-                        const nextType = e.target.value as QuestionType;
-                        updateQuestion(q.localId, {
-                          type: nextType,
-                          options:
-                            nextType === "percentage_scale"
-                              ? []
-                              : q.options.length >= 2
-                                ? q.options
-                                : ["Pilihan 1", "Pilihan 2"],
-                          minLabel: q.minLabel || "0% (Sangat Rendah)",
-                          maxLabel: q.maxLabel || "100% (Sangat Tinggi)",
-                        });
-                      }}
+                      onChange={(e) =>
+                        switchQuestionType(
+                          q.localId,
+                          e.target.value as QuestionType
+                        )
+                      }
                       className="rounded-sm border border-[#D4D4D8] bg-white px-2.5 py-1 text-xs font-medium text-[#18181B] focus:border-[#0F5C6E] focus:outline-none"
                     >
-                      <option value="option_choice">
-                        Option Choice (Pilihan Tunggal)
-                      </option>
-                      <option value="multiple_choice">
-                        Multiple Choice (Pilihan Ganda)
-                      </option>
-                      <option value="percentage_scale">
-                        Skala Persen (0–100%)
-                      </option>
+                      {QUESTION_CATEGORIES.map((cat) => (
+                        <optgroup key={cat.id} label={cat.label}>
+                          {QUESTION_CATALOG.filter(
+                            (item) => item.category === cat.id
+                          ).map((item) => (
+                            <option key={item.type} value={item.type}>
+                              {item.code}. {item.label}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
                     </select>
+
+                    {sections.length > 0 && (
+                      <select
+                        aria-label={`Bagian untuk pertanyaan ${idx + 1}`}
+                        value={q.sectionId ?? ""}
+                        onChange={(e) =>
+                          updateQuestion(q.localId, {
+                            sectionId: e.target.value || undefined,
+                          })
+                        }
+                        className="rounded-sm border border-[#E4E4E7] bg-[#FAFAF9] px-2.5 py-1 text-xs text-[#52525B] focus:border-[#0F5C6E] focus:outline-none"
+                      >
+                        <option value="">Tanpa Bagian</option>
+                        {sections.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.title}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-1">
@@ -627,7 +905,7 @@ export default function SurveyBuilder() {
                       onClick={() => moveQuestion(idx, -1)}
                       disabled={idx === 0}
                       aria-label="Pindahkan ke atas"
-                      className="rounded-sm p-1.5 text-[#52525B] transition-colors duration-150 hover:bg-[#F4F4F2] hover:text-[#18181B] disabled:opacity-30"
+                      className="rounded-sm p-1.5 text-[#52525B] hover:bg-[#F4F4F2] hover:text-[#18181B] disabled:opacity-30"
                     >
                       <ArrowUp className="h-4 w-4" />
                     </button>
@@ -636,7 +914,7 @@ export default function SurveyBuilder() {
                       onClick={() => moveQuestion(idx, 1)}
                       disabled={idx === questions.length - 1}
                       aria-label="Pindahkan ke bawah"
-                      className="rounded-sm p-1.5 text-[#52525B] transition-colors duration-150 hover:bg-[#F4F4F2] hover:text-[#18181B] disabled:opacity-30"
+                      className="rounded-sm p-1.5 text-[#52525B] hover:bg-[#F4F4F2] hover:text-[#18181B] disabled:opacity-30"
                     >
                       <ArrowDown className="h-4 w-4" />
                     </button>
@@ -644,7 +922,7 @@ export default function SurveyBuilder() {
                       type="button"
                       onClick={() => duplicateQuestion(idx)}
                       aria-label="Duplikasi pertanyaan"
-                      className="rounded-sm p-1.5 text-[#52525B] transition-colors duration-150 hover:bg-[#F4F4F2] hover:text-[#18181B]"
+                      className="rounded-sm p-1.5 text-[#52525B] hover:bg-[#F4F4F2] hover:text-[#18181B]"
                     >
                       <CopyPlus className="h-4 w-4" />
                     </button>
@@ -653,14 +931,15 @@ export default function SurveyBuilder() {
                       onClick={() => removeQuestion(q.localId)}
                       disabled={questions.length <= 1}
                       aria-label="Hapus pertanyaan"
-                      className="rounded-sm p-1.5 text-[#52525B] transition-colors duration-150 hover:bg-[#FEF2F2] hover:text-[#991B1B] disabled:opacity-30"
+                      className="rounded-sm p-1.5 text-[#52525B] hover:bg-[#FEF2F2] hover:text-[#991B1B] disabled:opacity-30"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
 
-                <div className="mt-3.5 space-y-2.5">
+                {/* Prompt & Description */}
+                <div className="mt-3.5 space-y-2">
                   <div>
                     <label
                       htmlFor={`q-prompt-${q.localId}`}
@@ -697,31 +976,51 @@ export default function SurveyBuilder() {
                   />
                 </div>
 
-                {/* Options editor */}
+                {/* === TYPE-SPECIFIC SETTINGS (ONLY RELEVANT FIELDS SHOWN) === */}
+
+                {/* 01. Single Choice & 02. Multiple Choice & 04. Likert & 12. Ranking */}
                 {(q.type === "option_choice" ||
-                  q.type === "multiple_choice") && (
+                  q.type === "multiple_choice" ||
+                  q.type === "likert_scale" ||
+                  q.type === "ranking") && (
                   <div className="mt-4 space-y-2 pl-1">
+                    <p className="font-mono text-[10px] uppercase tracking-wider text-[#52525B]">
+                      {q.type === "likert_scale"
+                        ? "Kategori Skala Berurutan (Nilai 1 s.d. N)"
+                        : q.type === "ranking"
+                          ? "Daftar Item yang Akan Diurutkan Responden"
+                          : "Daftar Pilihan Jawaban"}
+                    </p>
                     {q.options.map((opt, optIdx) => (
                       <div key={optIdx} className="flex items-center gap-2">
-                        <span className="w-5 font-mono text-[11px] text-[#71717A]">
-                          {String.fromCharCode(65 + optIdx)}.
+                        <span className="w-6 font-mono text-[11px] text-[#71717A]">
+                          {q.type === "likert_scale" || q.type === "ranking"
+                            ? `${optIdx + 1}.`
+                            : `${String.fromCharCode(65 + optIdx)}.`}
                         </span>
                         <input
                           type="text"
                           required
                           value={opt}
                           onChange={(e) =>
-                            updateOption(q.localId, optIdx, e.target.value)
+                            updateArrayItem(
+                              q.localId,
+                              "options",
+                              optIdx,
+                              e.target.value
+                            )
                           }
-                          placeholder={`Opsi ${optIdx + 1}`}
+                          placeholder={`Pilihan ${optIdx + 1}`}
                           className="w-full rounded-md border border-[#D4D4D8] bg-white px-3 py-1.5 text-sm text-[#18181B] focus:border-[#0F5C6E] focus:outline-none"
                         />
                         <button
                           type="button"
-                          onClick={() => removeOption(q.localId, optIdx)}
+                          onClick={() =>
+                            removeArrayItem(q.localId, "options", optIdx, 2)
+                          }
                           disabled={q.options.length <= 2}
                           aria-label="Hapus opsi"
-                          className="rounded-sm p-1.5 text-[#71717A] transition-colors duration-150 hover:bg-[#FEF2F2] hover:text-[#991B1B] disabled:opacity-30"
+                          className="rounded-sm p-1.5 text-[#71717A] hover:bg-[#FEF2F2] hover:text-[#991B1B] disabled:opacity-30"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -729,15 +1028,235 @@ export default function SurveyBuilder() {
                     ))}
                     <button
                       type="button"
-                      onClick={() => addOption(q.localId)}
-                      className="mt-1 inline-flex items-center gap-1 pl-7 text-xs font-medium text-[#0F5C6E] hover:text-[#0B4654]"
+                      onClick={() =>
+                        addArrayItem(q.localId, "options", "Pilihan")
+                      }
+                      className="mt-1 inline-flex items-center gap-1 pl-8 text-xs font-medium text-[#0F5C6E] hover:text-[#0B4654]"
                     >
-                      <Plus className="h-3.5 w-3.5" /> Tambah Opsi
+                      <Plus className="h-3.5 w-3.5" /> Tambah Pilihan
                     </button>
+
+                    {/* Single Choice extras */}
+                    {q.type === "option_choice" && (
+                      <div className="mt-3 flex flex-wrap items-center gap-5 rounded-md border border-[#E4E4E7] bg-white px-4 py-3 text-xs">
+                        <label className="inline-flex items-center gap-2 text-[#52525B]">
+                          <span>Tampilan:</span>
+                          <select
+                            value={q.displayMode}
+                            onChange={(e) =>
+                              updateQuestion(q.localId, {
+                                displayMode: e.target.value as
+                                  | "radio"
+                                  | "dropdown",
+                              })
+                            }
+                            className="rounded-sm border border-[#D4D4D8] px-2 py-1 text-xs text-[#18181B]"
+                          >
+                            <option value="radio">Radio Button</option>
+                            <option value="dropdown">Dropdown</option>
+                          </select>
+                        </label>
+                        <label className="inline-flex items-center gap-2 text-[#52525B]">
+                          <input
+                            type="checkbox"
+                            checked={q.allowOther}
+                            onChange={(e) =>
+                              updateQuestion(q.localId, {
+                                allowOther: e.target.checked,
+                              })
+                            }
+                            className="h-3.5 w-3.5"
+                          />
+                          <span>Sertakan opsi &ldquo;Lainnya&rdquo;</span>
+                        </label>
+                      </div>
+                    )}
+
+                    {/* Multiple Choice extras */}
+                    {q.type === "multiple_choice" && (
+                      <div className="mt-3 flex flex-wrap items-center gap-4 rounded-md border border-[#E4E4E7] bg-white px-4 py-3 text-xs">
+                        <label className="inline-flex items-center gap-2 text-[#52525B]">
+                          <span>Min. pilih:</span>
+                          <input
+                            type="number"
+                            min={1}
+                            value={q.minSelect}
+                            onChange={(e) =>
+                              updateQuestion(q.localId, {
+                                minSelect: e.target.value,
+                              })
+                            }
+                            placeholder="—"
+                            className="w-16 rounded-sm border border-[#D4D4D8] px-2 py-1 text-xs text-[#18181B]"
+                          />
+                        </label>
+                        <label className="inline-flex items-center gap-2 text-[#52525B]">
+                          <span>Maks. pilih:</span>
+                          <input
+                            type="number"
+                            min={1}
+                            value={q.maxSelect}
+                            onChange={(e) =>
+                              updateQuestion(q.localId, {
+                                maxSelect: e.target.value,
+                              })
+                            }
+                            placeholder="—"
+                            className="w-16 rounded-sm border border-[#D4D4D8] px-2 py-1 text-xs text-[#18181B]"
+                          />
+                        </label>
+                        <label className="inline-flex items-center gap-2 text-[#52525B]">
+                          <input
+                            type="checkbox"
+                            checked={q.allowOther}
+                            onChange={(e) =>
+                              updateQuestion(q.localId, {
+                                allowOther: e.target.checked,
+                              })
+                            }
+                            className="h-3.5 w-3.5"
+                          />
+                          <span>Sertakan opsi &ldquo;Lainnya&rdquo;</span>
+                        </label>
+                      </div>
+                    )}
+
+                    {/* Likert N/A extra */}
+                    {q.type === "likert_scale" && (
+                      <div className="mt-3 flex flex-wrap items-center gap-3 rounded-md border border-[#E4E4E7] bg-white px-4 py-3 text-xs">
+                        <label className="inline-flex items-center gap-2 text-[#52525B]">
+                          <input
+                            type="checkbox"
+                            checked={q.allowNA}
+                            onChange={(e) =>
+                              updateQuestion(q.localId, {
+                                allowNA: e.target.checked,
+                              })
+                            }
+                            className="h-3.5 w-3.5"
+                          />
+                          <span>Sertakan opsi Tidak Tahu / Tidak Berlaku</span>
+                        </label>
+                        {q.allowNA && (
+                          <input
+                            type="text"
+                            value={q.naLabel}
+                            onChange={(e) =>
+                              updateQuestion(q.localId, {
+                                naLabel: e.target.value,
+                              })
+                            }
+                            className="rounded-sm border border-[#D4D4D8] px-2.5 py-1 text-xs text-[#18181B]"
+                          />
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
 
-                {/* Percentage scale settings */}
+                {/* 03. Binary Choice */}
+                {q.type === "binary_choice" && (
+                  <div className="mt-4 grid gap-3 rounded-md border border-[#E4E4E7] bg-white p-4 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-xs font-medium text-[#52525B]">
+                        Label Pilihan 1
+                      </label>
+                      <input
+                        type="text"
+                        value={q.yesLabel}
+                        onChange={(e) =>
+                          updateQuestion(q.localId, {
+                            yesLabel: e.target.value,
+                          })
+                        }
+                        className="mt-1 w-full rounded-sm border border-[#D4D4D8] px-2.5 py-1.5 text-xs text-[#18181B]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#52525B]">
+                        Label Pilihan 2
+                      </label>
+                      <input
+                        type="text"
+                        value={q.noLabel}
+                        onChange={(e) =>
+                          updateQuestion(q.localId, { noLabel: e.target.value })
+                        }
+                        className="mt-1 w-full rounded-sm border border-[#D4D4D8] px-2.5 py-1.5 text-xs text-[#18181B]"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* 05. Rating Scale */}
+                {q.type === "rating_scale" && (
+                  <div className="mt-4 grid gap-3 rounded-md border border-[#E4E4E7] bg-white p-4 sm:grid-cols-4">
+                    <div>
+                      <label className="block text-xs font-medium text-[#52525B]">
+                        Nilai Minimum
+                      </label>
+                      <input
+                        type="number"
+                        value={q.minValue}
+                        onChange={(e) =>
+                          updateQuestion(q.localId, {
+                            minValue: e.target.value,
+                          })
+                        }
+                        className="mt-1 w-full rounded-sm border border-[#D4D4D8] px-2.5 py-1.5 text-xs text-[#18181B]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#52525B]">
+                        Nilai Maksimum
+                      </label>
+                      <input
+                        type="number"
+                        value={q.maxValue}
+                        onChange={(e) =>
+                          updateQuestion(q.localId, {
+                            maxValue: e.target.value,
+                          })
+                        }
+                        className="mt-1 w-full rounded-sm border border-[#D4D4D8] px-2.5 py-1.5 text-xs text-[#18181B]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#52525B]">
+                        Label Minimum
+                      </label>
+                      <input
+                        type="text"
+                        value={q.minLabel}
+                        onChange={(e) =>
+                          updateQuestion(q.localId, {
+                            minLabel: e.target.value,
+                          })
+                        }
+                        placeholder="Contoh: Sangat Buruk"
+                        className="mt-1 w-full rounded-sm border border-[#D4D4D8] px-2.5 py-1.5 text-xs text-[#18181B]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#52525B]">
+                        Label Maksimum
+                      </label>
+                      <input
+                        type="text"
+                        value={q.maxLabel}
+                        onChange={(e) =>
+                          updateQuestion(q.localId, {
+                            maxLabel: e.target.value,
+                          })
+                        }
+                        placeholder="Contoh: Sangat Baik"
+                        className="mt-1 w-full rounded-sm border border-[#D4D4D8] px-2.5 py-1.5 text-xs text-[#18181B]"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* 06. Percentage Scale */}
                 {q.type === "percentage_scale" && (
                   <div className="mt-4 grid gap-3 rounded-md border border-[#E4E4E7] bg-white p-4 sm:grid-cols-3">
                     <div>
@@ -772,7 +1291,7 @@ export default function SurveyBuilder() {
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-[#52525B]">
-                        Interval Skala
+                        Presisi / Interval
                       </label>
                       <select
                         value={q.step}
@@ -787,6 +1306,241 @@ export default function SurveyBuilder() {
                         <option value={5}>Kelipatan 5%</option>
                         <option value={10}>Kelipatan 10%</option>
                       </select>
+                    </div>
+                  </div>
+                )}
+
+                {/* 07. Numeric Input */}
+                {q.type === "numeric_input" && (
+                  <div className="mt-4 grid gap-3 rounded-md border border-[#E4E4E7] bg-white p-4 sm:grid-cols-4">
+                    <div>
+                      <label className="block text-xs font-medium text-[#52525B]">
+                        Satuan (Opsional)
+                      </label>
+                      <input
+                        type="text"
+                        value={q.unit}
+                        onChange={(e) =>
+                          updateQuestion(q.localId, { unit: e.target.value })
+                        }
+                        placeholder="tahun / kg / cm"
+                        className="mt-1 w-full rounded-sm border border-[#D4D4D8] px-2.5 py-1.5 text-xs text-[#18181B]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#52525B]">
+                        Min. Nilai
+                      </label>
+                      <input
+                        type="number"
+                        value={q.minValue}
+                        onChange={(e) =>
+                          updateQuestion(q.localId, {
+                            minValue: e.target.value,
+                          })
+                        }
+                        placeholder="—"
+                        className="mt-1 w-full rounded-sm border border-[#D4D4D8] px-2.5 py-1.5 text-xs text-[#18181B]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#52525B]">
+                        Maks. Nilai
+                      </label>
+                      <input
+                        type="number"
+                        value={q.maxValue}
+                        onChange={(e) =>
+                          updateQuestion(q.localId, {
+                            maxValue: e.target.value,
+                          })
+                        }
+                        placeholder="—"
+                        className="mt-1 w-full rounded-sm border border-[#D4D4D8] px-2.5 py-1.5 text-xs text-[#18181B]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#52525B]">
+                        Angka Desimal
+                      </label>
+                      <select
+                        value={q.decimals}
+                        onChange={(e) =>
+                          updateQuestion(q.localId, {
+                            decimals: Number(e.target.value),
+                          })
+                        }
+                        className="mt-1 w-full rounded-sm border border-[#D4D4D8] px-2.5 py-1.5 text-xs text-[#18181B]"
+                      >
+                        <option value={0}>Bilangan bulat (0)</option>
+                        <option value={1}>1 desimal (0.1)</option>
+                        <option value={2}>2 desimal (0.01)</option>
+                      </select>
+                    </div>
+                  </div>
+                )}
+
+                {/* 08. Short Text & 09. Long Text */}
+                {(q.type === "short_text" || q.type === "long_text") && (
+                  <div className="mt-4 grid gap-3 rounded-md border border-[#E4E4E7] bg-white p-4 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-xs font-medium text-[#52525B]">
+                        Teks Placeholder
+                      </label>
+                      <input
+                        type="text"
+                        value={q.placeholder}
+                        onChange={(e) =>
+                          updateQuestion(q.localId, {
+                            placeholder: e.target.value,
+                          })
+                        }
+                        className="mt-1 w-full rounded-sm border border-[#D4D4D8] px-2.5 py-1.5 text-xs text-[#18181B]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#52525B]">
+                        Batas Maksimal Karakter
+                      </label>
+                      <input
+                        type="number"
+                        min={10}
+                        max={5000}
+                        value={q.maxLength}
+                        onChange={(e) =>
+                          updateQuestion(q.localId, {
+                            maxLength: e.target.value,
+                          })
+                        }
+                        className="mt-1 w-full rounded-sm border border-[#D4D4D8] px-2.5 py-1.5 text-xs text-[#18181B]"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* 10. Date Input */}
+                {q.type === "date_input" && (
+                  <div className="mt-4 grid gap-3 rounded-md border border-[#E4E4E7] bg-white p-4 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-xs font-medium text-[#52525B]">
+                        Tanggal Minimum (Opsional)
+                      </label>
+                      <input
+                        type="date"
+                        value={q.minDate}
+                        onChange={(e) =>
+                          updateQuestion(q.localId, { minDate: e.target.value })
+                        }
+                        className="mt-1 w-full rounded-sm border border-[#D4D4D8] px-2.5 py-1.5 text-xs text-[#18181B]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#52525B]">
+                        Tanggal Maksimum (Opsional)
+                      </label>
+                      <input
+                        type="date"
+                        value={q.maxDate}
+                        onChange={(e) =>
+                          updateQuestion(q.localId, { maxDate: e.target.value })
+                        }
+                        className="mt-1 w-full rounded-sm border border-[#D4D4D8] px-2.5 py-1.5 text-xs text-[#18181B]"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* 11. Matrix / Grid Scale */}
+                {q.type === "matrix_scale" && (
+                  <div className="mt-4 grid gap-4 rounded-md border border-[#E4E4E7] bg-white p-4 md:grid-cols-2">
+                    <div className="space-y-2">
+                      <p className="font-mono text-[10px] uppercase tracking-wider text-[#52525B]">
+                        Baris Pernyataan
+                      </p>
+                      {q.rows.map((row, rIdx) => (
+                        <div key={rIdx} className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            required
+                            value={row}
+                            onChange={(e) =>
+                              updateArrayItem(
+                                q.localId,
+                                "rows",
+                                rIdx,
+                                e.target.value
+                              )
+                            }
+                            placeholder={`Pernyataan ${rIdx + 1}`}
+                            className="w-full rounded-sm border border-[#D4D4D8] px-2.5 py-1.5 text-xs text-[#18181B]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              removeArrayItem(q.localId, "rows", rIdx, 1)
+                            }
+                            disabled={q.rows.length <= 1}
+                            aria-label="Hapus baris"
+                            className="rounded-sm p-1 text-[#71717A] hover:text-[#991B1B] disabled:opacity-30"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          addArrayItem(q.localId, "rows", "Pernyataan")
+                        }
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[#0F5C6E]"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Tambah Baris
+                      </button>
+                    </div>
+
+                    <div className="space-y-2">
+                      <p className="font-mono text-[10px] uppercase tracking-wider text-[#52525B]">
+                        Kolom Skala Jawaban
+                      </p>
+                      {q.columns.map((col, cIdx) => (
+                        <div key={cIdx} className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            required
+                            value={col}
+                            onChange={(e) =>
+                              updateArrayItem(
+                                q.localId,
+                                "columns",
+                                cIdx,
+                                e.target.value
+                              )
+                            }
+                            placeholder={`Kolom ${cIdx + 1}`}
+                            className="w-full rounded-sm border border-[#D4D4D8] px-2.5 py-1.5 text-xs text-[#18181B]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              removeArrayItem(q.localId, "columns", cIdx, 2)
+                            }
+                            disabled={q.columns.length <= 2}
+                            aria-label="Hapus kolom"
+                            className="rounded-sm p-1 text-[#71717A] hover:text-[#991B1B] disabled:opacity-30"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          addArrayItem(q.localId, "columns", "Skala")
+                        }
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[#0F5C6E]"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Tambah Kolom
+                      </button>
                     </div>
                   </div>
                 )}
@@ -810,33 +1564,36 @@ export default function SurveyBuilder() {
             ))}
           </section>
 
-          {/* Add Question Bar */}
-          <div className="flex flex-wrap items-center gap-2 border-y border-[#E4E4E7] py-4">
-            <span className="mr-2 font-mono text-[11px] uppercase tracking-[0.08em] text-[#52525B]">
-              Tambah Item:
-            </span>
-            <button
-              type="button"
-              onClick={() => addQuestion("option_choice")}
-              className="rounded-md border border-[#D4D4D8] bg-white px-3 py-1.5 text-xs font-medium text-[#18181B] transition-colors duration-150 hover:border-[#0F5C6E] hover:text-[#0F5C6E]"
-            >
-              + Option Choice
-            </button>
-            <button
-              type="button"
-              onClick={() => addQuestion("multiple_choice")}
-              className="rounded-md border border-[#D4D4D8] bg-white px-3 py-1.5 text-xs font-medium text-[#18181B] transition-colors duration-150 hover:border-[#0F5C6E] hover:text-[#0F5C6E]"
-            >
-              + Multiple Choice
-            </button>
-            <button
-              type="button"
-              onClick={() => addQuestion("percentage_scale")}
-              className="rounded-md border border-[#D4D4D8] bg-white px-3 py-1.5 text-xs font-medium text-[#18181B] transition-colors duration-150 hover:border-[#0F5C6E] hover:text-[#0F5C6E]"
-            >
-              + Skala Persen
-            </button>
-          </div>
+          {/* 4. Categorized 12-Model Question Picker */}
+          <section className="space-y-4 border-y border-[#E4E4E7] py-6">
+            <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#52525B]">
+              Tambah Pertanyaan (12 Model Standar)
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {QUESTION_CATEGORIES.map((cat) => (
+                <div key={cat.id} className="space-y-2">
+                  <p className="text-xs font-semibold text-[#18181B]">
+                    {cat.label}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {QUESTION_CATALOG.filter((c) => c.category === cat.id).map(
+                      (item) => (
+                        <button
+                          key={item.type}
+                          type="button"
+                          onClick={() => addQuestion(item.type)}
+                          title={item.description}
+                          className="rounded-sm border border-[#D4D4D8] bg-white px-2.5 py-1.5 text-xs font-medium text-[#18181B] transition-colors duration-150 hover:border-[#0F5C6E] hover:text-[#0F5C6E]"
+                        >
+                          + {item.shortLabel}
+                        </button>
+                      )
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
 
           {error && (
             <div

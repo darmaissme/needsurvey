@@ -6,20 +6,20 @@ import {
   AlertCircle,
   ArrowDown,
   ArrowUp,
-  BarChart3,
+  ArrowUpRight,
   Check,
-  CheckSquare,
-  CircleDot,
   Copy,
-  ExternalLink,
+  CopyPlus,
+  Eye,
   FileText,
   Info,
-  Percent,
+  Pencil,
   Plus,
   Trash2,
 } from "lucide-react";
-import type { QuestionType, StorageMode } from "@/lib/types";
+import type { PublicSurvey, QuestionType, StorageMode } from "@/lib/types";
 import { saveSurveyToHistory } from "@/lib/local-history";
+import PublicSurveyForm from "@/components/PublicSurveyForm";
 
 interface DraftQuestion {
   localId: string;
@@ -87,33 +87,13 @@ function makeDraftQuestion(
   };
 }
 
-const TYPE_META: Record<
-  QuestionType,
-  { label: string; badge: string; hint: string }
-> = {
-  option_choice: {
-    label: "Option Choice",
-    badge: "Pilihan Tunggal",
-    hint: "Responden hanya dapat memilih satu opsi.",
-  },
-  multiple_choice: {
-    label: "Multiple Choice",
-    badge: "Pilihan Ganda",
-    hint: "Responden dapat mencentang lebih dari satu opsi.",
-  },
-  percentage_scale: {
-    label: "Skala Persen",
-    badge: "0% – 100%",
-    hint: "Responden menentukan nilai persentase dari 0% hingga 100%.",
-  },
-};
-
 export default function SurveyBuilder() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [questions, setQuestions] = useState<DraftQuestion[]>(() => [
     makeDraftQuestion("option_choice", "draft_initial_1"),
   ]);
+  const [mode, setMode] = useState<"edit" | "preview">("edit");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [published, setPublished] = useState<PublishedInfo | null>(null);
@@ -139,6 +119,20 @@ export default function SurveyBuilder() {
 
   function addQuestion(type: QuestionType) {
     setQuestions((prev) => [...prev, makeDraftQuestion(type)]);
+  }
+
+  function duplicateQuestion(index: number) {
+    setQuestions((prev) => {
+      const source = prev[index];
+      const clone: DraftQuestion = {
+        ...source,
+        localId: `draft_${++draftSeq}`,
+        options: [...source.options],
+      };
+      const copy = [...prev];
+      copy.splice(index + 1, 0, clone);
+      return copy;
+    });
   }
 
   function updateQuestion(localId: string, patch: Partial<DraftQuestion>) {
@@ -198,21 +192,22 @@ export default function SurveyBuilder() {
   function loadTemplate() {
     setPublished(null);
     setError(null);
-    setTitle("Evaluasi Kualitas Layanan & Produk 2026");
+    setMode("edit");
+    setTitle("Evaluasi Kualitas Layanan & Pengalaman Pasien 2026");
     setDescription(
-      "Mohon kesediaan Anda untuk mengisi kuesioner singkat ini guna peningkatan standar layanan kami (estimasi 1 menit)."
+      "Mohon kesediaan Anda untuk mengisi penilaian singkat ini guna peningkatan standar mutu layanan kami. Seluruh tanggapan bersifat rahasia."
     );
     setQuestions([
       {
         localId: `tpl_1_${++draftSeq}`,
         type: "option_choice",
-        prompt: "Seberapa sering Anda menggunakan layanan kami?",
+        prompt: "Seberapa sering Anda menggunakan layanan kami dalam 6 bulan terakhir?",
         description: "Pilih satu jawaban yang paling sesuai.",
         required: true,
         options: [
-          "Setiap hari",
-          "Beberapa kali seminggu",
-          "Sebulan sekali",
+          "Lebih dari 5 kali",
+          "2 hingga 5 kali",
+          "1 kali",
           "Baru pertama kali",
         ],
         minLabel: "",
@@ -222,15 +217,15 @@ export default function SurveyBuilder() {
       {
         localId: `tpl_2_${++draftSeq}`,
         type: "multiple_choice",
-        prompt: "Aspek apa saja yang paling memenuhi ekspektasi Anda?",
-        description: "Anda dapat memilih lebih dari satu opsi.",
+        prompt: "Aspek pelayanan apa saja yang menurut Anda sudah memenuhi standar?",
+        description: "Anda dapat memilih lebih dari satu aspek.",
         required: true,
         options: [
-          "Kecepatan pemrosesan",
-          "Kejelasan prosedur",
-          "Responsivitas tim layanan",
-          "Transparansi biaya",
-          "Kelengkapan laporan hasil",
+          "Ketepatan waktu pelayanan",
+          "Kejelasan informasi dan prosedur",
+          "Sikap dan komunikasi staf",
+          "Kebersihan dan kenyamanan fasilitas",
+          "Kemudahan akses hasil/laporan",
         ],
         minLabel: "",
         maxLabel: "",
@@ -239,11 +234,11 @@ export default function SurveyBuilder() {
       {
         localId: `tpl_3_${++draftSeq}`,
         type: "percentage_scale",
-        prompt: "Berapa persen tingkat kepuasan Anda secara keseluruhan?",
-        description: "Tentukan nilai pada rentang 0% hingga 100%.",
+        prompt: "Secara keseluruhan, berapa persen tingkat kepuasan Anda terhadap layanan yang diterima?",
+        description: "Tentukan nilai dari 0% hingga 100%.",
         required: true,
         options: [],
-        minLabel: "0% (Tidak Puas)",
+        minLabel: "0% (Sangat Tidak Puas)",
         maxLabel: "100% (Sangat Puas)",
         step: 5,
       },
@@ -316,6 +311,7 @@ export default function SurveyBuilder() {
 
       setPublished(info);
       setStorageMode(info.storageMode);
+      setMode("edit");
 
       saveSurveyToHistory({
         id: data.survey.id,
@@ -324,7 +320,7 @@ export default function SurveyBuilder() {
         createdAt: data.survey.createdAt,
       });
     } catch {
-      setError("Terjadi kesalahan jaringan saat menyimpan survey.");
+      setError("Terjadi gangguan jaringan saat menyimpan survey.");
     } finally {
       setSubmitting(false);
     }
@@ -340,44 +336,61 @@ export default function SurveyBuilder() {
     }
   }
 
+  const estimatedMinutes = Math.max(1, Math.ceil((questions.length * 20) / 60));
+
+  const previewSurvey: PublicSurvey = {
+    id: "preview",
+    title: title.trim() || "Judul Instrumen (Pratinjau)",
+    description: description.trim(),
+    createdAt: "",
+    questions: questions.map((q) => ({
+      id: q.localId,
+      type: q.type,
+      prompt: q.prompt.trim() || "Rumusan pertanyaan belum diisi",
+      description: q.description.trim() || undefined,
+      required: q.required,
+      options: q.type === "percentage_scale" ? undefined : q.options,
+      minLabel: q.minLabel,
+      maxLabel: q.maxLabel,
+      step: q.step,
+    })),
+  };
+
   return (
     <div className="space-y-8">
       {storageMode === "vercel-tmp" && (
         <div
           role="status"
-          className="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+          className="flex items-start gap-3 rounded-md border border-[#FDE68A] bg-[#FFFBEB] p-4 text-sm text-[#92400E]"
         >
-          <Info className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
-          <div>
-            <p className="font-semibold">Mode penyimpanan sementara di Vercel</p>
-            <p className="mt-0.5 text-amber-900">
-              Hubungkan <strong>Upstash Redis</strong> di Vercel Marketplace
-              agar data survey dan jawaban responden tersimpan permanen.
-            </p>
-          </div>
+          <Info className="mt-0.5 h-4 w-4 shrink-0" />
+          <p>
+            <strong>Mode penyimpanan sementara:</strong> Hubungkan Upstash Redis
+            di Vercel Storage agar data survey tersimpan permanen.
+          </p>
         </div>
       )}
 
       {published && (
         <section
           aria-live="polite"
-          className="rounded-lg border border-emerald-300 bg-white p-6"
+          className="rounded-md border border-[#BBF7D0] bg-white p-6"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E4E7] pb-4">
             <div>
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
-                <Check className="h-3.5 w-3.5" /> Survey Dipublikasikan
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[#166534]">
+                <Check className="h-3.5 w-3.5" /> Instrumen Dipublikasikan
               </span>
-              <h2 className="mt-1 text-2xl font-semibold text-[#0F172A]">
+              <h2 className="mt-1 text-xl font-semibold text-[#18181B]">
                 {published.title}
               </h2>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 href="/surveys"
-                className="rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] transition-colors duration-200 hover:bg-slate-50"
+                className="rounded-md border border-[#D4D4D8] bg-white px-3.5 py-2 text-xs font-medium text-[#18181B] transition-colors duration-200 hover:bg-[#F4F4F2]"
               >
-                Lihat Daftar Survey
+                Daftar Survey
               </Link>
               <button
                 type="button"
@@ -387,18 +400,17 @@ export default function SurveyBuilder() {
                   setDescription("");
                   setQuestions([makeDraftQuestion("option_choice")]);
                 }}
-                className="rounded-md bg-[#0F172A] px-4 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-slate-800"
+                className="rounded-md bg-[#18181B] px-3.5 py-2 text-xs font-medium text-white transition-colors duration-200 hover:bg-[#27272A]"
               >
-                Buat Survey Baru
+                Susun Baru
               </button>
             </div>
           </div>
 
-          <div className="mt-5 grid gap-4 md:grid-cols-2">
-            {/* Public Share Link */}
-            <div className="rounded-md border border-slate-200 bg-slate-50/70 p-4">
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0369A1]">
-                1. URL Distribusi Responden
+          <div className="mt-5 grid gap-6 md:grid-cols-2">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#0F5C6E]">
+                1. Tautan Distribusi Responden
               </p>
               <div className="mt-2 flex items-center gap-2">
                 <input
@@ -406,12 +418,12 @@ export default function SurveyBuilder() {
                   readOnly
                   value={published.shareUrl}
                   aria-label="URL Survey Responden"
-                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-[#020617]"
+                  className="w-full rounded-md border border-[#D4D4D8] bg-[#FAFAF9] px-3 py-2 font-mono text-xs text-[#18181B]"
                 />
                 <button
                   type="button"
                   onClick={() => copyText("pub-share", published.shareUrl)}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#0369A1] px-3 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-[#075985]"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#0F5C6E] px-3 py-2 text-xs font-medium text-white transition-colors duration-200 hover:bg-[#0B4654]"
                 >
                   {copiedKey === "pub-share" ? (
                     <>
@@ -427,29 +439,28 @@ export default function SurveyBuilder() {
               <Link
                 href={`/s/${published.id}`}
                 target="_blank"
-                className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-[#0369A1] hover:text-[#075985]"
+                className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[#0F5C6E] hover:text-[#0B4654]"
               >
-                Pratinjau halaman responden <ExternalLink className="h-3.5 w-3.5" />
+                Buka formulir responden <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
-            {/* Admin Results Link */}
-            <div className="rounded-md border border-slate-200 bg-slate-50/70 p-4">
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0F172A]">
-                2. URL Laporan Hasil (Internal)
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#52525B]">
+                2. Tautan Laporan Hasil (Internal)
               </p>
               <div className="mt-2 flex items-center gap-2">
                 <input
                   type="text"
                   readOnly
                   value={published.resultsUrl}
-                  aria-label="URL Laporan Hasil Survey"
-                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-[#020617]"
+                  aria-label="URL Laporan Hasil"
+                  className="w-full rounded-md border border-[#D4D4D8] bg-[#FAFAF9] px-3 py-2 font-mono text-xs text-[#18181B]"
                 />
                 <button
                   type="button"
                   onClick={() => copyText("pub-results", published.resultsUrl)}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#0F172A] px-3 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-slate-800"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#18181B] px-3 py-2 text-xs font-medium text-white transition-colors duration-200 hover:bg-[#27272A]"
                 >
                   {copiedKey === "pub-results" ? (
                     <>
@@ -464,113 +475,150 @@ export default function SurveyBuilder() {
               </div>
               <Link
                 href={published.resultsUrl.replace(window.location.origin, "")}
-                className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-[#0F172A] hover:text-slate-700"
+                className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[#18181B] hover:text-[#52525B]"
               >
-                Buka laporan hasil <BarChart3 className="h-3.5 w-3.5" />
+                Buka laporan hasil <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>
         </section>
       )}
 
-      {/* Survey Builder Form */}
-      <form
-        onSubmit={handlePublish}
-        className="rounded-lg border border-slate-200 bg-white p-6 sm:p-8"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-5">
-          <div>
-            <h2 className="text-xl font-semibold text-[#0F172A]">
-              Konfigurasi Kuesioner
-            </h2>
-            <p className="mt-0.5 text-sm text-slate-600">
-              Lengkapi identitas survey dan susun daftar pertanyaan di bawah.
-            </p>
-          </div>
+      {/* Mode Switcher & Metadata Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E4E7] pb-4">
+        <div className="inline-flex rounded-md border border-[#D4D4D8] bg-white p-0.5">
           <button
             type="button"
-            onClick={loadTemplate}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors duration-200 hover:bg-slate-50"
+            onClick={() => setMode("edit")}
+            className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-medium transition-colors duration-150 ${
+              mode === "edit"
+                ? "bg-[#18181B] text-white"
+                : "text-[#52525B] hover:text-[#18181B]"
+            }`}
           >
-            <FileText className="h-4 w-4 text-[#0369A1]" /> Muat Contoh Template
+            <Pencil className="h-3.5 w-3.5" /> Editor
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("preview")}
+            className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-medium transition-colors duration-150 ${
+              mode === "preview"
+                ? "bg-[#18181B] text-white"
+                : "text-[#52525B] hover:text-[#18181B]"
+            }`}
+          >
+            <Eye className="h-3.5 w-3.5" /> Pratinjau Responden
           </button>
         </div>
 
-        {/* Title & Description */}
-        <div className="mt-6 space-y-5">
-          <div>
-            <label
-              htmlFor="survey-title"
-              className="block text-sm font-bold text-[#0F172A]"
-            >
-              Judul Survey <span className="text-red-700">*</span>
-            </label>
-            <input
-              id="survey-title"
-              type="text"
-              required
-              maxLength={200}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Contoh: Survey Evaluasi Kepuasan Pelanggan Q4 2026"
-              aria-invalid="false"
-              className="survey-input mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#020617] placeholder:text-slate-500 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/15"
-            />
-            <p className="field-error-msg mt-1.5 items-center gap-1 text-xs text-red-700">
-              <AlertCircle className="h-3.5 w-3.5" /> Judul survey wajib diisi.
-            </p>
-          </div>
-
-          <div>
-            <label
-              htmlFor="survey-desc"
-              className="block text-sm font-bold text-[#0F172A]"
-            >
-              Pengantar / Instruksi Responden (Opsional)
-            </label>
-            <textarea
-              id="survey-desc"
-              rows={2}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Jelaskan tujuan kuesioner dan estimasi waktu pengisian..."
-              className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#020617] placeholder:text-slate-500 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/15"
-            />
-          </div>
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="font-mono text-xs text-[#52525B]">
+            {questions.length} item · estimasi ~{estimatedMinutes} menit
+          </span>
+          <button
+            type="button"
+            onClick={loadTemplate}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D4D4D8] bg-white px-3 py-1.5 text-xs font-medium text-[#18181B] transition-colors duration-200 hover:bg-[#F4F4F2]"
+          >
+            <FileText className="h-3.5 w-3.5 text-[#0F5C6E]" /> Muat Contoh
+            Template
+          </button>
         </div>
+      </div>
 
-        {/* Question List */}
-        <div className="mt-8 space-y-5">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-            <h3 className="font-mono text-xs font-semibold uppercase tracking-widest text-slate-600">
-              Daftar Pertanyaan ({questions.length})
-            </h3>
-          </div>
-
-          {questions.map((q, idx) => {
-            const meta = TYPE_META[q.type];
-            return (
-              <div
-                key={q.localId}
-                className="rounded-lg border border-slate-200 bg-slate-50/60 p-5"
+      {mode === "preview" ? (
+        <div className="mx-auto max-w-[680px] rounded-md border border-[#E4E4E7] bg-[#FAFAF9] p-6 sm:p-10">
+          <p className="mb-6 rounded-sm bg-[#F0F9FA] px-3 py-2 font-mono text-[11px] uppercase tracking-wider text-[#0F5C6E]">
+            Pratinjau Tampilan Responden — Kembali ke tab Editor untuk
+            mempublikasikan
+          </p>
+          <PublicSurveyForm survey={previewSurvey} previewMode />
+        </div>
+      ) : (
+        <form onSubmit={handlePublish} className="max-w-[780px] space-y-10">
+          {/* Instrument Identity */}
+          <section className="space-y-5 border-b border-[#E4E4E7] pb-8">
+            <div>
+              <label
+                htmlFor="survey-title"
+                className="block text-sm font-medium text-[#18181B]"
               >
+                Judul Instrumen <span className="text-[#991B1B]">*</span>
+              </label>
+              <input
+                id="survey-title"
+                type="text"
+                required
+                maxLength={200}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Contoh: Evaluasi Kualitas Layanan & Pengalaman Pasien 2026"
+                aria-invalid="false"
+                className="survey-input mt-1.5 w-full rounded-md border border-[#D4D4D8] bg-white px-3.5 py-2.5 text-sm text-[#18181B] placeholder:text-[#71717A] focus:border-[#0F5C6E] focus:outline-none focus:ring-2 focus:ring-[#0F5C6E]/15"
+              />
+              <p className="field-error-msg mt-1.5 items-center gap-1 text-xs text-[#991B1B]">
+                <AlertCircle className="h-3.5 w-3.5" /> Judul instrumen wajib
+                diisi.
+              </p>
+            </div>
+
+            <div>
+              <label
+                htmlFor="survey-desc"
+                className="block text-sm font-medium text-[#18181B]"
+              >
+                Pengantar &amp; Instruksi Responden{" "}
+                <span className="font-normal text-[#52525B]">(Opsional)</span>
+              </label>
+              <textarea
+                id="survey-desc"
+                rows={3}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Sampaikan tujuan penilaian, jaminan kerahasiaan, dan petunjuk singkat pengisian..."
+                className="mt-1.5 w-full rounded-md border border-[#D4D4D8] bg-white px-3.5 py-2.5 text-sm text-[#18181B] placeholder:text-[#71717A] focus:border-[#0F5C6E] focus:outline-none focus:ring-2 focus:ring-[#0F5C6E]/15"
+              />
+            </div>
+          </section>
+
+          {/* Question List (Hairline-separated) */}
+          <section className="divide-y divide-[#E4E4E7]">
+            {questions.map((q, idx) => (
+              <div key={q.localId} className="py-7 first:pt-0">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#0F172A] font-mono text-xs font-semibold text-white">
-                      {idx + 1}
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-xs font-medium text-[#0F5C6E]">
+                      PERTANYAAN {String(idx + 1).padStart(2, "0")}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#0F172A]">
-                      {q.type === "option_choice" && (
-                        <CircleDot className="h-3.5 w-3.5 text-[#0369A1]" />
-                      )}
-                      {q.type === "multiple_choice" && (
-                        <CheckSquare className="h-3.5 w-3.5 text-[#0369A1]" />
-                      )}
-                      {q.type === "percentage_scale" && (
-                        <Percent className="h-3.5 w-3.5 text-[#0369A1]" />
-                      )}
-                      {meta.label} · {meta.badge}
-                    </span>
+                    <select
+                      aria-label={`Tipe pertanyaan ${idx + 1}`}
+                      value={q.type}
+                      onChange={(e) => {
+                        const nextType = e.target.value as QuestionType;
+                        updateQuestion(q.localId, {
+                          type: nextType,
+                          options:
+                            nextType === "percentage_scale"
+                              ? []
+                              : q.options.length >= 2
+                                ? q.options
+                                : ["Pilihan 1", "Pilihan 2"],
+                          minLabel: q.minLabel || "0% (Sangat Rendah)",
+                          maxLabel: q.maxLabel || "100% (Sangat Tinggi)",
+                        });
+                      }}
+                      className="rounded-sm border border-[#D4D4D8] bg-white px-2.5 py-1 text-xs font-medium text-[#18181B] focus:border-[#0F5C6E] focus:outline-none"
+                    >
+                      <option value="option_choice">
+                        Option Choice (Pilihan Tunggal)
+                      </option>
+                      <option value="multiple_choice">
+                        Multiple Choice (Pilihan Ganda)
+                      </option>
+                      <option value="percentage_scale">
+                        Skala Persen (0–100%)
+                      </option>
+                    </select>
                   </div>
 
                   <div className="flex items-center gap-1">
@@ -578,8 +626,8 @@ export default function SurveyBuilder() {
                       type="button"
                       onClick={() => moveQuestion(idx, -1)}
                       disabled={idx === 0}
-                      aria-label="Pindahkan pertanyaan ke atas"
-                      className="rounded-md p-1.5 text-slate-600 transition-colors duration-200 hover:bg-white hover:text-[#0F172A] disabled:opacity-30"
+                      aria-label="Pindahkan ke atas"
+                      className="rounded-sm p-1.5 text-[#52525B] transition-colors duration-150 hover:bg-[#F4F4F2] hover:text-[#18181B] disabled:opacity-30"
                     >
                       <ArrowUp className="h-4 w-4" />
                     </button>
@@ -587,30 +635,38 @@ export default function SurveyBuilder() {
                       type="button"
                       onClick={() => moveQuestion(idx, 1)}
                       disabled={idx === questions.length - 1}
-                      aria-label="Pindahkan pertanyaan ke bawah"
-                      className="rounded-md p-1.5 text-slate-600 transition-colors duration-200 hover:bg-white hover:text-[#0F172A] disabled:opacity-30"
+                      aria-label="Pindahkan ke bawah"
+                      className="rounded-sm p-1.5 text-[#52525B] transition-colors duration-150 hover:bg-[#F4F4F2] hover:text-[#18181B] disabled:opacity-30"
                     >
                       <ArrowDown className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => duplicateQuestion(idx)}
+                      aria-label="Duplikasi pertanyaan"
+                      className="rounded-sm p-1.5 text-[#52525B] transition-colors duration-150 hover:bg-[#F4F4F2] hover:text-[#18181B]"
+                    >
+                      <CopyPlus className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
                       onClick={() => removeQuestion(q.localId)}
                       disabled={questions.length <= 1}
                       aria-label="Hapus pertanyaan"
-                      className="rounded-md p-1.5 text-slate-600 transition-colors duration-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-30"
+                      className="rounded-sm p-1.5 text-[#52525B] transition-colors duration-150 hover:bg-[#FEF2F2] hover:text-[#991B1B] disabled:opacity-30"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
 
-                <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto]">
+                <div className="mt-3.5 space-y-2.5">
                   <div>
                     <label
                       htmlFor={`q-prompt-${q.localId}`}
                       className="sr-only"
                     >
-                      Teks Pertanyaan {idx + 1}
+                      Rumusan Pertanyaan {idx + 1}
                     </label>
                     <input
                       id={`q-prompt-${q.localId}`}
@@ -622,66 +678,33 @@ export default function SurveyBuilder() {
                       }
                       placeholder={`Tulis rumusan pertanyaan #${idx + 1}...`}
                       aria-invalid="false"
-                      className="survey-input w-full rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#020617] placeholder:text-slate-500 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/15"
+                      className="survey-input w-full rounded-md border border-[#D4D4D8] bg-white px-3.5 py-2.5 text-[15px] font-medium text-[#18181B] placeholder:font-normal placeholder:text-[#71717A] focus:border-[#0F5C6E] focus:outline-none focus:ring-2 focus:ring-[#0F5C6E]/15"
                     />
-                    <p className="field-error-msg mt-1 items-center gap-1 text-xs text-red-700">
-                      <AlertCircle className="h-3.5 w-3.5" /> Teks pertanyaan
+                    <p className="field-error-msg mt-1 items-center gap-1 text-xs text-[#991B1B]">
+                      <AlertCircle className="h-3.5 w-3.5" /> Rumusan pertanyaan
                       wajib diisi.
                     </p>
                   </div>
 
-                  <select
-                    aria-label={`Tipe pertanyaan ${idx + 1}`}
-                    value={q.type}
-                    onChange={(e) => {
-                      const nextType = e.target.value as QuestionType;
-                      updateQuestion(q.localId, {
-                        type: nextType,
-                        options:
-                          nextType === "percentage_scale"
-                            ? []
-                            : q.options.length >= 2
-                              ? q.options
-                              : ["Pilihan 1", "Pilihan 2"],
-                        minLabel: q.minLabel || "0% (Sangat Rendah)",
-                        maxLabel: q.maxLabel || "100% (Sangat Tinggi)",
-                      });
-                    }}
-                    className="h-10 rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-[#0F172A] focus:border-[#0369A1] focus:outline-none"
-                  >
-                    <option value="option_choice">Option Choice (Tunggal)</option>
-                    <option value="multiple_choice">
-                      Multiple Choice (Ganda)
-                    </option>
-                    <option value="percentage_scale">
-                      Skala Persen (0–100%)
-                    </option>
-                  </select>
+                  <input
+                    type="text"
+                    value={q.description}
+                    onChange={(e) =>
+                      updateQuestion(q.localId, { description: e.target.value })
+                    }
+                    placeholder="Petunjuk pengisian tambahan (opsional)"
+                    className="w-full rounded-md border border-[#E4E4E7] bg-white px-3.5 py-2 text-xs text-[#52525B] placeholder:text-[#71717A] focus:border-[#0F5C6E] focus:outline-none"
+                  />
                 </div>
 
-                <input
-                  type="text"
-                  value={q.description}
-                  onChange={(e) =>
-                    updateQuestion(q.localId, { description: e.target.value })
-                  }
-                  placeholder="Keterangan tambahan (opsional)"
-                  className="mt-2.5 w-full rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-700 placeholder:text-slate-500 focus:border-[#0369A1] focus:outline-none"
-                />
-
-                {/* Type-specific editor */}
+                {/* Options editor */}
                 {(q.type === "option_choice" ||
                   q.type === "multiple_choice") && (
-                  <div className="mt-4 space-y-2">
-                    <p className="text-xs text-slate-600">{meta.hint}</p>
+                  <div className="mt-4 space-y-2 pl-1">
                     {q.options.map((opt, optIdx) => (
                       <div key={optIdx} className="flex items-center gap-2">
-                        <span className="text-slate-500">
-                          {q.type === "option_choice" ? (
-                            <CircleDot className="h-4 w-4" />
-                          ) : (
-                            <CheckSquare className="h-4 w-4" />
-                          )}
+                        <span className="w-5 font-mono text-[11px] text-[#71717A]">
+                          {String.fromCharCode(65 + optIdx)}.
                         </span>
                         <input
                           type="text"
@@ -690,89 +713,86 @@ export default function SurveyBuilder() {
                           onChange={(e) =>
                             updateOption(q.localId, optIdx, e.target.value)
                           }
-                          placeholder={`Pilihan ${optIdx + 1}`}
-                          className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-[#020617] focus:border-[#0369A1] focus:outline-none"
+                          placeholder={`Opsi ${optIdx + 1}`}
+                          className="w-full rounded-md border border-[#D4D4D8] bg-white px-3 py-1.5 text-sm text-[#18181B] focus:border-[#0F5C6E] focus:outline-none"
                         />
                         <button
                           type="button"
                           onClick={() => removeOption(q.localId, optIdx)}
                           disabled={q.options.length <= 2}
-                          aria-label="Hapus pilihan"
-                          className="rounded-md p-1.5 text-slate-500 transition-colors duration-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-30"
+                          aria-label="Hapus opsi"
+                          className="rounded-sm p-1.5 text-[#71717A] transition-colors duration-150 hover:bg-[#FEF2F2] hover:text-[#991B1B] disabled:opacity-30"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     ))}
                     <button
                       type="button"
                       onClick={() => addOption(q.localId)}
-                      className="mt-1 inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-semibold text-[#0369A1] transition-colors duration-200 hover:bg-sky-50"
+                      className="mt-1 inline-flex items-center gap-1 pl-7 text-xs font-medium text-[#0F5C6E] hover:text-[#0B4654]"
                     >
-                      <Plus className="h-3.5 w-3.5" /> Tambah Pilihan
+                      <Plus className="h-3.5 w-3.5" /> Tambah Opsi
                     </button>
                   </div>
                 )}
 
+                {/* Percentage scale settings */}
                 {q.type === "percentage_scale" && (
-                  <div className="mt-4 space-y-3 rounded-md border border-slate-200 bg-white p-4">
-                    <p className="text-xs text-slate-600">{meta.hint}</p>
-                    <div className="grid gap-3 sm:grid-cols-3">
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700">
-                          Label 0%
-                        </label>
-                        <input
-                          type="text"
-                          value={q.minLabel}
-                          onChange={(e) =>
-                            updateQuestion(q.localId, {
-                              minLabel: e.target.value,
-                            })
-                          }
-                          className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-xs text-[#020617]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700">
-                          Label 100%
-                        </label>
-                        <input
-                          type="text"
-                          value={q.maxLabel}
-                          onChange={(e) =>
-                            updateQuestion(q.localId, {
-                              maxLabel: e.target.value,
-                            })
-                          }
-                          className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-xs text-[#020617]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700">
-                          Interval Persen
-                        </label>
-                        <select
-                          value={q.step}
-                          onChange={(e) =>
-                            updateQuestion(q.localId, {
-                              step: Number(e.target.value),
-                            })
-                          }
-                          className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-xs text-[#020617]"
-                        >
-                          <option value={1}>Kelipatan 1%</option>
-                          <option value={5}>Kelipatan 5%</option>
-                          <option value={10}>Kelipatan 10%</option>
-                        </select>
-                      </div>
+                  <div className="mt-4 grid gap-3 rounded-md border border-[#E4E4E7] bg-white p-4 sm:grid-cols-3">
+                    <div>
+                      <label className="block text-xs font-medium text-[#52525B]">
+                        Label Batas 0%
+                      </label>
+                      <input
+                        type="text"
+                        value={q.minLabel}
+                        onChange={(e) =>
+                          updateQuestion(q.localId, {
+                            minLabel: e.target.value,
+                          })
+                        }
+                        className="mt-1 w-full rounded-sm border border-[#D4D4D8] px-2.5 py-1.5 text-xs text-[#18181B]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#52525B]">
+                        Label Batas 100%
+                      </label>
+                      <input
+                        type="text"
+                        value={q.maxLabel}
+                        onChange={(e) =>
+                          updateQuestion(q.localId, {
+                            maxLabel: e.target.value,
+                          })
+                        }
+                        className="mt-1 w-full rounded-sm border border-[#D4D4D8] px-2.5 py-1.5 text-xs text-[#18181B]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#52525B]">
+                        Interval Skala
+                      </label>
+                      <select
+                        value={q.step}
+                        onChange={(e) =>
+                          updateQuestion(q.localId, {
+                            step: Number(e.target.value),
+                          })
+                        }
+                        className="mt-1 w-full rounded-sm border border-[#D4D4D8] px-2.5 py-1.5 text-xs text-[#18181B]"
+                      >
+                        <option value={1}>Kelipatan 1%</option>
+                        <option value={5}>Kelipatan 5%</option>
+                        <option value={10}>Kelipatan 10%</option>
+                      </select>
                     </div>
                   </div>
                 )}
 
-                {/* Required toggle */}
-                <div className="mt-4 flex items-center justify-end border-t border-slate-200 pt-3">
-                  <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700">
+                <div className="mt-4 flex items-center justify-end">
+                  <label className="inline-flex items-center gap-2 text-xs text-[#52525B]">
                     <input
                       type="checkbox"
                       checked={q.required}
@@ -781,66 +801,73 @@ export default function SurveyBuilder() {
                           required: e.target.checked,
                         })
                       }
-                      className="h-4 w-4 rounded border-slate-400"
+                      className="h-4 w-4 rounded-xs border-[#D4D4D8]"
                     />
                     <span>Wajib diisi responden</span>
                   </label>
                 </div>
               </div>
-            );
-          })}
-        </div>
+            ))}
+          </section>
 
-        {/* Add Question Toolbar */}
-        <div className="mt-6 flex flex-wrap items-center gap-2.5 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4">
-          <span className="mr-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-            Tambah Pertanyaan:
-          </span>
-          <button
-            type="button"
-            onClick={() => addQuestion("option_choice")}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors duration-200 hover:border-[#0369A1] hover:text-[#0369A1]"
-          >
-            <CircleDot className="h-4 w-4 text-[#0369A1]" /> + Option Choice
-          </button>
-          <button
-            type="button"
-            onClick={() => addQuestion("multiple_choice")}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors duration-200 hover:border-[#0369A1] hover:text-[#0369A1]"
-          >
-            <CheckSquare className="h-4 w-4 text-[#0369A1]" /> + Multiple Choice
-          </button>
-          <button
-            type="button"
-            onClick={() => addQuestion("percentage_scale")}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors duration-200 hover:border-[#0369A1] hover:text-[#0369A1]"
-          >
-            <Percent className="h-4 w-4 text-[#0369A1]" /> + Skala Persen
-          </button>
-        </div>
-
-        {error && (
-          <div
-            role="alert"
-            className="mt-5 flex items-center gap-2 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"
-          >
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
+          {/* Add Question Bar */}
+          <div className="flex flex-wrap items-center gap-2 border-y border-[#E4E4E7] py-4">
+            <span className="mr-2 font-mono text-[11px] uppercase tracking-[0.08em] text-[#52525B]">
+              Tambah Item:
+            </span>
+            <button
+              type="button"
+              onClick={() => addQuestion("option_choice")}
+              className="rounded-md border border-[#D4D4D8] bg-white px-3 py-1.5 text-xs font-medium text-[#18181B] transition-colors duration-150 hover:border-[#0F5C6E] hover:text-[#0F5C6E]"
+            >
+              + Option Choice
+            </button>
+            <button
+              type="button"
+              onClick={() => addQuestion("multiple_choice")}
+              className="rounded-md border border-[#D4D4D8] bg-white px-3 py-1.5 text-xs font-medium text-[#18181B] transition-colors duration-150 hover:border-[#0F5C6E] hover:text-[#0F5C6E]"
+            >
+              + Multiple Choice
+            </button>
+            <button
+              type="button"
+              onClick={() => addQuestion("percentage_scale")}
+              className="rounded-md border border-[#D4D4D8] bg-white px-3 py-1.5 text-xs font-medium text-[#18181B] transition-colors duration-150 hover:border-[#0F5C6E] hover:text-[#0F5C6E]"
+            >
+              + Skala Persen
+            </button>
           </div>
-        )}
 
-        <div className="mt-6 flex items-center justify-end border-t border-slate-200 pt-5">
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex items-center gap-2 rounded-md bg-[#0369A1] px-6 py-3 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#075985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0369A1] disabled:opacity-60"
-          >
-            {submitting
-              ? "Mempublikasikan..."
-              : "Publikasikan Survey & Buat URL"}
-          </button>
-        </div>
-      </form>
+          {error && (
+            <div
+              role="alert"
+              className="flex items-center gap-2 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setMode("preview")}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#D4D4D8] bg-white px-4 py-2.5 text-xs font-medium text-[#18181B] transition-colors duration-200 hover:bg-[#F4F4F2]"
+            >
+              <Eye className="h-3.5 w-3.5" /> Pratinjau Responden
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex items-center gap-2 rounded-md bg-[#0F5C6E] px-6 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#0B4654] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F5C6E] disabled:opacity-60"
+            >
+              {submitting
+                ? "Mempublikasikan..."
+                : "Publikasikan Survey & Buat URL"}
+            </button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }

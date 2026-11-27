@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 
 export default function SiteHeader() {
   const pathname = usePathname();
@@ -10,18 +10,16 @@ export default function SiteHeader() {
 
   if (isRespondentPage) {
     return (
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-2.5 text-[#0F172A]">
-            <span className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-900 bg-[#0F172A] text-white">
-              <ClipboardList className="h-4 w-4" />
-            </span>
-            <span className="font-formal text-xl font-semibold tracking-tight">
+      <header className="border-b border-[#E4E4E7] bg-[#FAFAF9]">
+        <div className="mx-auto flex max-w-[680px] items-center justify-between px-5 py-4 sm:px-6">
+          <div className="flex items-center gap-2.5 text-[#18181B]">
+            <span className="inline-block h-2.5 w-2.5 rounded-xs bg-[#0F5C6E]" />
+            <span className="text-sm font-semibold tracking-tight">
               NeedSurvey
             </span>
           </div>
-          <span className="font-mono text-[11px] uppercase tracking-widest text-slate-600">
-            Formulir Survey Resmi
+          <span className="font-mono text-[11px] uppercase tracking-widest text-[#52525B]">
+            Instrumen Penilaian
           </span>
         </div>
       </header>
@@ -29,23 +27,21 @@ export default function SiteHeader() {
   }
 
   const navLinkClass = (active: boolean) =>
-    `rounded-md px-3 py-1.5 text-sm font-medium transition-colors duration-200 ${
+    `relative px-3 py-1.5 text-sm font-medium transition-colors duration-200 ${
       active
-        ? "bg-slate-100 text-[#0F172A]"
-        : "text-slate-600 hover:bg-slate-50 hover:text-[#0F172A]"
+        ? "text-[#18181B]"
+        : "text-[#52525B] hover:text-[#18181B]"
     }`;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+    <header className="sticky top-0 z-30 border-b border-[#E4E4E7] bg-[#FAFAF9]/95 backdrop-blur">
+      <div className="mx-auto flex max-w-[1120px] items-center justify-between px-5 py-3.5 sm:px-8">
         <Link
           href="/"
-          className="flex items-center gap-2.5 text-[#0F172A] transition-opacity duration-200 hover:opacity-85"
+          className="flex items-center gap-2.5 text-[#18181B] transition-opacity duration-200 hover:opacity-80"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[#0F172A] text-white">
-            <ClipboardList className="h-4 w-4" />
-          </span>
-          <span className="font-formal text-xl font-semibold tracking-tight">
+          <span className="inline-block h-2.5 w-2.5 rounded-xs bg-[#0F5C6E]" />
+          <span className="text-[15px] font-semibold tracking-tight">
             NeedSurvey
           </span>
         </Link>
@@ -55,7 +51,10 @@ export default function SiteHeader() {
           className="flex items-center gap-1 sm:gap-2"
         >
           <Link href="/" className={navLinkClass(pathname === "/")}>
-            Beranda
+            Ringkasan
+            {pathname === "/" && (
+              <span className="absolute inset-x-3 -bottom-[15px] h-[2px] bg-[#0F5C6E]" />
+            )}
           </Link>
           <Link
             href="/surveys"
@@ -64,13 +63,16 @@ export default function SiteHeader() {
             )}
           >
             Daftar Survey
+            {(pathname === "/surveys" || pathname.startsWith("/r/")) && (
+              <span className="absolute inset-x-3 -bottom-[15px] h-[2px] bg-[#0F5C6E]" />
+            )}
           </Link>
           <Link
             href="/create"
-            className="ml-1 inline-flex items-center gap-1.5 rounded-md bg-[#0369A1] px-3.5 py-2 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#075985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0369A1]"
+            className="ml-2 inline-flex items-center gap-1.5 rounded-md bg-[#0F5C6E] px-3.5 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-[#0B4654] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F5C6E]"
           >
-            <Plus className="h-4 w-4" />
-            <span>Buat Survey</span>
+            <Plus className="h-3.5 w-3.5" />
+            <span>Survey Baru</span>
           </Link>
         </nav>
       </div>

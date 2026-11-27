@@ -1,179 +1,194 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  BarChart3,
-  CheckSquare,
-  CircleDot,
-  ClipboardList,
-  Download,
-  Percent,
-  Share2,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 
 export default function LandingPage() {
   return (
-    <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 sm:py-20">
-      {/* Clinical Minimal Single-Column Hero */}
-      <section className="border-b border-slate-200 pb-14 text-center">
-        <div className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-1 font-mono text-[11px] font-medium uppercase tracking-widest text-slate-700">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#0369A1]" />
-          Portal Riset &amp; Instrumen Survey
-        </div>
-
-        <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-semibold tracking-tight text-[#0F172A] sm:text-5xl sm:leading-[1.15]">
-          Instrumen Survey Terstruktur untuk Pengumpulan Data yang Presisi
-        </h1>
-
-        <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-600">
-          Rancang kuesioner resmi perusahaan, sebarkan melalui tautan khusus
-          responden tanpa registrasi, dan tinjau hasil statistik serta ekspor
-          data mentah secara langsung.
-        </p>
-
-        <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-          <Link
-            href="/create"
-            className="inline-flex items-center gap-2 rounded-md bg-[#0369A1] px-6 py-3 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#075985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0369A1]"
-          >
-            Buat Survey Baru <ArrowRight className="h-4 w-4" />
-          </Link>
-          <Link
-            href="/surveys"
-            className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-[#0F172A] transition-colors duration-200 hover:bg-slate-50"
-          >
-            <ClipboardList className="h-4 w-4 text-slate-700" />
-            Lihat Daftar Survey
-          </Link>
-        </div>
-      </section>
-
-      {/* Three Clinical Question Models */}
-      <section className="py-14">
-        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-          <div>
-            <p className="font-mono text-[11px] font-medium uppercase tracking-widest text-[#0369A1]">
-              Metodologi Instrumen
-            </p>
-            <h2 className="mt-1 text-2xl font-semibold tracking-tight text-[#0F172A] sm:text-3xl">
-              Tiga Model Pertanyaan Standar
-            </h2>
-          </div>
-          <p className="max-w-md text-sm text-slate-600">
-            Format terstandarisasi untuk riset pasar, audit layanan, dan
-            evaluasi kepuasan berbasis persentase.
+    <div className="mx-auto max-w-[1120px] px-5 py-14 sm:px-8 sm:py-20">
+      {/* Swiss Editorial 12-Column Hero */}
+      <section className="grid gap-10 border-b border-[#E4E4E7] pb-16 lg:grid-cols-12 lg:gap-12">
+        <div className="lg:col-span-8">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#0F5C6E]">
+            Portal Riset &amp; Asesmen Terstruktur
           </p>
+          <h1 className="mt-4 text-3xl font-semibold tracking-[-0.025em] text-[#18181B] sm:text-[42px] sm:leading-[1.12]">
+            Instrumen pengumpulan data yang tenang, presisi, dan mudah
+            dianalisis.
+          </h1>
+          <p className="mt-5 max-w-2xl text-[16px] leading-[1.65] text-[#52525B]">
+            Dirancang khusus bagi tim riset dan perusahaan survey untuk menyusun
+            kuesioner terstandarisasi, mendistribusikannya melalui tautan khusus
+            responden tanpa registrasi, dan meninjau hasil statistik secara
+            langsung.
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Link
+              href="/create"
+              className="inline-flex items-center gap-2 rounded-md bg-[#0F5C6E] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#0B4654] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F5C6E]"
+            >
+              Susun Survey Baru <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/surveys"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#D4D4D8] bg-white px-5 py-2.5 text-sm font-medium text-[#18181B] transition-colors duration-200 hover:bg-[#F4F4F2]"
+            >
+              Buka Daftar Survey
+            </Link>
+          </div>
         </div>
 
-        <div className="mt-8 grid gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 md:grid-cols-3">
-          <div className="bg-white p-7">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs font-medium text-slate-500">
-                01
-              </span>
-              <CircleDot className="h-5 w-5 text-[#0369A1]" />
+        {/* Right Specification Column */}
+        <aside className="flex flex-col justify-end border-t border-[#E4E4E7] pt-6 lg:col-span-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+          <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#52525B]">
+            Standar Operasional
+          </p>
+          <dl className="mt-4 divide-y divide-[#E4E4E7] text-sm">
+            <div className="flex items-baseline justify-between py-2.5">
+              <dt className="text-[#52525B]">Model Pertanyaan</dt>
+              <dd className="font-mono text-xs font-medium text-[#18181B]">
+                3 Format Standar
+              </dd>
             </div>
-            <h3 className="mt-5 text-xl font-semibold text-[#0F172A]">
-              Option Choice
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Pilihan tunggal untuk pertanyaan deterministik dengan kalkulasi
-              proporsi responden secara otomatis.
+            <div className="flex items-baseline justify-between py-2.5">
+              <dt className="text-[#52525B]">Akses Responden</dt>
+              <dd className="font-mono text-xs font-medium text-[#18181B]">
+                URL Langsung · Anonim
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between py-2.5">
+              <dt className="text-[#52525B]">Format Laporan</dt>
+              <dd className="font-mono text-xs font-medium text-[#18181B]">
+                Ringkasan &amp; Ekspor CSV
+              </dd>
+            </div>
+          </dl>
+        </aside>
+      </section>
+
+      {/* Section 2: Swiss Typographic Index of Question Models (No Heavy Cards) */}
+      <section className="border-b border-[#E4E4E7] py-16">
+        <div className="grid gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#0F5C6E]">
+              01 · Metodologi
+            </p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-[-0.02em] text-[#18181B]">
+              Tiga format pengukuran utama
+            </h2>
+            <p className="mt-2.5 text-sm leading-relaxed text-[#52525B]">
+              Setiap instrumen dirancang untuk meminimalkan bias jawaban dan
+              menjaga konsistensi pengolahan data.
             </p>
           </div>
 
-          <div className="bg-white p-7">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs font-medium text-slate-500">
-                02
+          <div className="divide-y divide-[#E4E4E7] lg:col-span-8">
+            <div className="grid gap-2 pb-6 sm:grid-cols-12 sm:gap-6">
+              <span className="font-mono text-xs font-medium text-[#52525B] sm:col-span-2">
+                ITEM 01
               </span>
-              <CheckSquare className="h-5 w-5 text-[#0369A1]" />
+              <div className="sm:col-span-10">
+                <h3 className="text-base font-semibold text-[#18181B]">
+                  Option Choice (Pilihan Tunggal)
+                </h3>
+                <p className="mt-1 text-sm leading-relaxed text-[#52525B]">
+                  Untuk klasifikasi dan pertanyaan deterministik yang hanya
+                  memungkinkan satu jawaban. Proporsi dihitung tepat terhadap
+                  total responden yang menjawab.
+                </p>
+              </div>
             </div>
-            <h3 className="mt-5 text-xl font-semibold text-[#0F172A]">
-              Multiple Choice
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Pilihan ganda untuk mengidentifikasi beberapa faktor, preferensi,
-              atau indikator dalam satu pertanyaan.
-            </p>
-          </div>
 
-          <div className="bg-white p-7">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs font-medium text-slate-500">
-                03
+            <div className="grid gap-2 py-6 sm:grid-cols-12 sm:gap-6">
+              <span className="font-mono text-xs font-medium text-[#52525B] sm:col-span-2">
+                ITEM 02
               </span>
-              <Percent className="h-5 w-5 text-[#0369A1]" />
+              <div className="sm:col-span-10">
+                <h3 className="text-base font-semibold text-[#18181B]">
+                  Multiple Choice (Pilihan Ganda)
+                </h3>
+                <p className="mt-1 text-sm leading-relaxed text-[#52525B]">
+                  Memungkinkan responden menandai beberapa faktor atau indikator
+                  sekaligus dengan pelaporan frekuensi dan persentase per
+                  responden.
+                </p>
+              </div>
             </div>
-            <h3 className="mt-5 text-xl font-semibold text-[#0F172A]">
-              Skala Persen (0–100%)
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Pengukuran kuantitatif dengan ringkasan rata-rata, median, nilai
-              minimum, maksimum, dan distribusi interval.
-            </p>
+
+            <div className="grid gap-2 pt-6 sm:grid-cols-12 sm:gap-6">
+              <span className="font-mono text-xs font-medium text-[#52525B] sm:col-span-2">
+                ITEM 03
+              </span>
+              <div className="sm:col-span-10">
+                <h3 className="text-base font-semibold text-[#18181B]">
+                  Skala Persen (0% – 100%)
+                </h3>
+                <p className="mt-1 text-sm leading-relaxed text-[#52525B]">
+                  Pengukuran kuantitatif tanpa bias nilai awal, menghasilkan
+                  statistik rata-rata, median, rentang minimum–maksimum, serta
+                  distribusi kuintil otomatis.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Operational Protocol */}
-      <section className="rounded-lg border border-slate-200 bg-white p-8 sm:p-10">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-6">
+      {/* Section 3: Operational Workflow */}
+      <section className="pt-16">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="font-mono text-[11px] font-medium uppercase tracking-widest text-[#0369A1]">
-              Protokol Operasional
+            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#0F5C6E]">
+              02 · Alur Kerja
             </p>
-            <h2 className="mt-1 text-2xl font-semibold text-[#0F172A]">
-              Alur Distribusi &amp; Pelaporan
+            <h2 className="mt-2 text-2xl font-semibold tracking-[-0.02em] text-[#18181B]">
+              Dari penyusunan hingga laporan hasil
             </h2>
           </div>
           <Link
             href="/surveys"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0369A1] transition-colors duration-200 hover:text-[#075985]"
+            className="inline-flex items-center gap-1 text-sm font-medium text-[#0F5C6E] transition-colors duration-200 hover:text-[#0B4654]"
           >
-            Buka Daftar Survey <ArrowRight className="h-4 w-4" />
+            Lihat repositori survey <ArrowUpRight className="h-4 w-4" />
           </Link>
         </div>
 
-        <div className="mt-8 grid gap-8 md:grid-cols-3">
+        <div className="mt-8 grid gap-8 border-t border-[#E4E4E7] pt-8 md:grid-cols-3">
           <div>
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 font-mono text-xs font-semibold text-[#0F172A]">
-              1
+            <span className="font-mono text-xs font-medium text-[#0F5C6E]">
+              TAHAP 01
             </span>
-            <h3 className="mt-3 text-lg font-semibold text-[#0F172A]">
-              Penyusunan Instrumen
+            <h3 className="mt-2 text-base font-semibold text-[#18181B]">
+              Rancang &amp; Pratinjau
             </h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-              Susun judul, pengantar, serta daftar pertanyaan di halaman{" "}
-              <strong className="text-[#0F172A]">Buat Survey</strong>.
+            <p className="mt-1.5 text-sm leading-relaxed text-[#52525B]">
+              Susun pertanyaan, tentukan item wajib, dan periksa tampilan
+              responden melalui mode pratinjau sebelum publikasi.
             </p>
           </div>
 
           <div>
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 font-mono text-xs font-semibold text-[#0F172A]">
-              2
+            <span className="font-mono text-xs font-medium text-[#0F5C6E]">
+              TAHAP 02
             </span>
-            <h3 className="mt-3 flex items-center gap-1.5 text-lg font-semibold text-[#0F172A]">
-              <Share2 className="h-4 w-4 text-[#0369A1]" /> Distribusi Tautan
+            <h3 className="mt-2 text-base font-semibold text-[#18181B]">
+              Sebarkan Tautan Khusus
             </h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-              Kirimkan URL responden yang bersih tanpa menu internal sehingga
-              responden fokus mengisi kuesioner.
+            <p className="mt-1.5 text-sm leading-relaxed text-[#52525B]">
+              Responden membuka formulir yang bebas distraksi tanpa menu
+              internal, lengkap dengan indikator progres pengisian.
             </p>
           </div>
 
           <div>
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 font-mono text-xs font-semibold text-[#0F172A]">
-              3
+            <span className="font-mono text-xs font-medium text-[#0F5C6E]">
+              TAHAP 03
             </span>
-            <h3 className="mt-3 flex items-center gap-1.5 text-lg font-semibold text-[#0F172A]">
-              <BarChart3 className="h-4 w-4 text-[#0369A1]" /> Analisis &amp;{" "}
-              <Download className="h-3.5 w-3.5 text-[#0369A1]" /> CSV
+            <h3 className="mt-2 text-base font-semibold text-[#18181B]">
+              Analisis &amp; Ekspor Data
             </h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-              Pantau statistik secara real-time di halaman{" "}
-              <strong className="text-[#0F172A]">Hasil Survey</strong> dan unduh
-              data responden dalam format CSV.
+            <p className="mt-1.5 text-sm leading-relaxed text-[#52525B]">
+              Tinjau ringkasan statistik per pertanyaan, periksa tabel data
+              responden, dan unduh file CSV siap olah kapan saja.
             </p>
           </div>
         </div>

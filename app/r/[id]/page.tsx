@@ -21,11 +21,17 @@ export default function ResultsPage({
   searchParams: Promise<{ token?: string }>;
 }) {
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-[1120px] px-5 py-12 sm:px-8">
       <Suspense
         fallback={
-          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
-            Memuat hasil survey...
+          <div className="space-y-6">
+            <div className="h-8 w-1/3 animate-pulse rounded-xs bg-[#E4E4E7]" />
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="h-20 animate-pulse rounded-md bg-[#F4F4F2]" />
+              <div className="h-20 animate-pulse rounded-md bg-[#F4F4F2]" />
+              <div className="h-20 animate-pulse rounded-md bg-[#F4F4F2]" />
+            </div>
+            <div className="h-56 animate-pulse rounded-md bg-[#F4F4F2]" />
           </div>
         }
       >

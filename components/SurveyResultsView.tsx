@@ -5,15 +5,11 @@ import Link from "next/link";
 import {
   AlertCircle,
   ArrowLeft,
+  ArrowUpRight,
   Check,
-  CheckSquare,
-  CircleDot,
   Copy,
   Download,
-  ExternalLink,
-  Percent,
   RefreshCw,
-  Users,
 } from "lucide-react";
 import type {
   PublicSurvey,
@@ -54,7 +50,7 @@ export default function SurveyResultsView({ surveyId, token }: Props) {
       return { error: null, data: json };
     } catch {
       return {
-        error: "Terjadi kesalahan jaringan saat mengambil hasil survey.",
+        error: "Terjadi gangguan jaringan saat mengambil laporan hasil.",
         data: null,
       };
     }
@@ -135,27 +131,36 @@ export default function SurveyResultsView({ surveyId, token }: Props) {
 
   if (loading && !data) {
     return (
-      <div className="rounded-lg border border-slate-200 bg-white p-12 text-center text-sm text-slate-600">
-        Memuat laporan hasil survey...
+      <div className="space-y-8">
+        <div className="space-y-3 border-b border-[#E4E4E7] pb-6">
+          <div className="h-4 w-36 animate-pulse rounded-xs bg-[#E4E4E7]" />
+          <div className="h-8 w-2/3 animate-pulse rounded-xs bg-[#E4E4E7]" />
+        </div>
+        <div className="grid gap-6 sm:grid-cols-3">
+          <div className="h-16 animate-pulse rounded-sm bg-[#F4F4F2]" />
+          <div className="h-16 animate-pulse rounded-sm bg-[#F4F4F2]" />
+          <div className="h-16 animate-pulse rounded-sm bg-[#F4F4F2]" />
+        </div>
+        <div className="h-52 animate-pulse rounded-md bg-[#F4F4F2]" />
       </div>
     );
   }
 
   if (error || !data) {
     return (
-      <div className="rounded-lg border border-red-200 bg-white p-8 text-center">
-        <AlertCircle className="mx-auto h-10 w-10 text-red-700" />
-        <h1 className="mt-3 text-2xl font-semibold text-[#0F172A]">
-          Tidak Dapat Membuka Laporan
+      <div className="rounded-md border border-[#FECACA] bg-white p-8 text-center">
+        <AlertCircle className="mx-auto h-8 w-8 text-[#991B1B]" />
+        <h1 className="mt-3 text-xl font-semibold text-[#18181B]">
+          Laporan Tidak Dapat Dibuka
         </h1>
-        <p className="mt-2 text-sm text-slate-600">
-          {error ?? "Pastikan Anda membuka link laporan hasil yang benar."}
+        <p className="mt-2 text-sm text-[#52525B]">
+          {error ?? "Pastikan Anda membuka tautan laporan hasil yang valid."}
         </p>
         <Link
           href="/surveys"
-          className="mt-5 inline-flex items-center gap-1.5 rounded-md bg-[#0369A1] px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#075985]"
+          className="mt-5 inline-flex items-center gap-1.5 rounded-md bg-[#0F5C6E] px-4 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-[#0B4654]"
         >
-          <ArrowLeft className="h-4 w-4" /> Kembali ke Daftar Survey
+          <ArrowLeft className="h-3.5 w-3.5" /> Kembali ke Daftar Survey
         </Link>
       </div>
     );
@@ -174,25 +179,25 @@ export default function SurveyResultsView({ surveyId, token }: Props) {
       : "Belum ada";
 
   return (
-    <div className="space-y-8">
-      {/* Header & Controls */}
-      <div className="rounded-lg border border-slate-200 bg-white p-6 sm:p-8">
+    <div className="space-y-12">
+      {/* Clinical Report Header */}
+      <header className="border-b border-[#E4E4E7] pb-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
+          <div className="max-w-2xl">
             <Link
               href="/surveys"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#0369A1] transition-colors duration-200 hover:text-[#075985]"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#0F5C6E] transition-colors duration-200 hover:text-[#0B4654]"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> Kembali ke Daftar Survey
             </Link>
-            <p className="mt-3 font-mono text-[11px] uppercase tracking-widest text-slate-500">
-              Laporan Hasil · ID {data.survey.id}
+            <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-[#52525B]">
+              Laporan Hasil · Kode {data.survey.id}
             </p>
-            <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[#0F172A]">
+            <h1 className="mt-1.5 text-3xl font-semibold tracking-[-0.025em] text-[#18181B]">
               {data.survey.title}
             </h1>
             {data.survey.description && (
-              <p className="mt-1.5 text-sm text-slate-600">
+              <p className="mt-2 text-sm leading-relaxed text-[#52525B]">
                 {data.survey.description}
               </p>
             )}
@@ -202,11 +207,11 @@ export default function SurveyResultsView({ surveyId, token }: Props) {
             <button
               type="button"
               onClick={copyPublicUrl}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors duration-200 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#D4D4D8] bg-white px-3 py-2 text-xs font-medium text-[#18181B] transition-colors duration-200 hover:bg-[#F4F4F2]"
             >
               {copied ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-emerald-700" /> URL Disalin
+                  <Check className="h-3.5 w-3.5 text-[#166534]" /> URL Disalin
                 </>
               ) : (
                 <>
@@ -217,15 +222,15 @@ export default function SurveyResultsView({ surveyId, token }: Props) {
             <Link
               href={`/s/${surveyId}`}
               target="_blank"
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors duration-200 hover:bg-slate-50"
+              className="inline-flex items-center gap-1 rounded-md border border-[#D4D4D8] bg-white px-3 py-2 text-xs font-medium text-[#18181B] transition-colors duration-200 hover:bg-[#F4F4F2]"
             >
-              Formulir <ExternalLink className="h-3.5 w-3.5" />
+              Formulir <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
             <button
               type="button"
               onClick={fetchResults}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors duration-200 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#D4D4D8] bg-white px-3 py-2 text-xs font-medium text-[#18181B] transition-colors duration-200 hover:bg-[#F4F4F2]"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
@@ -236,249 +241,250 @@ export default function SurveyResultsView({ surveyId, token }: Props) {
               type="button"
               onClick={exportCsv}
               disabled={data.responses.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#0369A1] px-3.5 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-[#075985] disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#0F5C6E] px-3.5 py-2 text-xs font-medium text-white transition-colors duration-200 hover:bg-[#0B4654] disabled:opacity-40"
             >
               <Download className="h-3.5 w-3.5" /> Unduh CSV
             </button>
           </div>
         </div>
 
-        {/* Clinical KPI Strip */}
-        <div className="mt-6 grid gap-px overflow-hidden rounded-md border border-slate-200 bg-slate-200 sm:grid-cols-3">
-          <div className="bg-slate-50/70 p-4">
-            <p className="font-mono text-[11px] uppercase tracking-wider text-slate-600">
-              Total Responden
-            </p>
-            <p className="mt-1.5 flex items-center gap-2 font-mono text-2xl font-medium tabular-nums text-[#0F172A]">
-              <Users className="h-5 w-5 text-[#0369A1]" />
+        {/* Summary KPI Strip */}
+        <dl className="mt-8 grid gap-6 border-t border-[#E4E4E7] pt-6 sm:grid-cols-3">
+          <div>
+            <dt className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#52525B]">
+              Total Responden (N)
+            </dt>
+            <dd className="mt-1 font-mono text-2xl font-medium tabular-nums text-[#18181B]">
               {data.totalResponses}
-            </p>
+            </dd>
           </div>
-          <div className="bg-slate-50/70 p-4">
-            <p className="font-mono text-[11px] uppercase tracking-wider text-slate-600">
+          <div className="sm:border-l sm:border-[#E4E4E7] sm:pl-6">
+            <dt className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#52525B]">
               Jumlah Pertanyaan
-            </p>
-            <p className="mt-1.5 font-mono text-2xl font-medium tabular-nums text-[#0F172A]">
+            </dt>
+            <dd className="mt-1 font-mono text-2xl font-medium tabular-nums text-[#18181B]">
               {data.survey.questions.length}
-            </p>
+            </dd>
           </div>
-          <div className="bg-slate-50/70 p-4">
-            <p className="font-mono text-[11px] uppercase tracking-wider text-slate-600">
-              Respon Terbaru
-            </p>
-            <p className="mt-2 font-mono text-sm font-medium text-[#0F172A]">
+          <div className="sm:border-l sm:border-[#E4E4E7] sm:pl-6">
+            <dt className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#52525B]">
+              Tanggapan Terakhir
+            </dt>
+            <dd className="mt-2 font-mono text-sm font-medium text-[#18181B]">
               {latestSubmission}
-            </p>
+            </dd>
           </div>
-        </div>
-      </div>
+        </dl>
+      </header>
 
-      {/* Per-Question Analytics */}
-      <section className="space-y-5">
-        <h2 className="text-2xl font-semibold text-[#0F172A]">
-          Ringkasan Statistik per Pertanyaan
+      {/* Per-Question Statistical Summary (Hairline-divided Editorial Sections) */}
+      <section>
+        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#0F5C6E]">
+          01 · Analisis Deskriptif
+        </p>
+        <h2 className="mt-1 text-2xl font-semibold tracking-[-0.02em] text-[#18181B]">
+          Ringkasan per Pertanyaan
         </h2>
 
-        {data.summary.map((qSum, idx) => (
-          <div
-            key={qSum.questionId}
-            className="rounded-lg border border-slate-200 bg-white p-6"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-4">
-              <h3 className="text-xl font-semibold text-[#0F172A]">
-                <span className="mr-2 font-mono text-sm font-medium text-[#0369A1]">
-                  {String(idx + 1).padStart(2, "0")}.
-                </span>
-                {qSum.prompt}
-              </h3>
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[11px] font-medium text-slate-700">
-                {qSum.type === "option_choice" && (
-                  <>
-                    <CircleDot className="h-3.5 w-3.5 text-[#0369A1]" /> Option
-                    Choice
-                  </>
-                )}
-                {qSum.type === "multiple_choice" && (
-                  <>
-                    <CheckSquare className="h-3.5 w-3.5 text-[#0369A1]" />{" "}
-                    Multiple Choice
-                  </>
-                )}
-                {qSum.type === "percentage_scale" && (
-                  <>
-                    <Percent className="h-3.5 w-3.5 text-[#0369A1]" /> Skala
-                    Persen
-                  </>
-                )}
-                <span className="text-slate-500">
+        <div className="mt-6 divide-y divide-[#E4E4E7] border-t border-[#E4E4E7]">
+          {data.summary.map((qSum, idx) => (
+            <div key={qSum.questionId} className="py-8">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-[18px] font-medium leading-[1.45] text-[#18181B]">
+                  <span className="mr-2.5 font-mono text-xs font-medium text-[#0F5C6E]">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
+                  {qSum.prompt}
+                </h3>
+                <span className="font-mono text-[11px] uppercase tracking-wider text-[#52525B]">
+                  {qSum.type === "option_choice"
+                    ? "Option Choice"
+                    : qSum.type === "multiple_choice"
+                      ? "Multiple Choice"
+                      : "Skala Persen"}{" "}
                   · n={qSum.totalAnswered}
                 </span>
-              </span>
-            </div>
-
-            {/* Option Choice & Multiple Choice Bars */}
-            {qSum.optionStats && (
-              <div className="mt-5 space-y-3.5">
-                {qSum.optionStats.map((opt) => (
-                  <div key={opt.option}>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="font-medium text-[#0F172A]">
-                        {opt.option}
-                      </span>
-                      <span className="font-mono text-xs font-medium tabular-nums text-slate-700">
-                        {opt.count} ({opt.percentage}%)
-                      </span>
-                    </div>
-                    <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-xs bg-slate-100">
-                      <div
-                        className="h-full bg-[#0369A1] transition-all duration-300"
-                        style={{ width: `${Math.min(100, opt.percentage)}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
               </div>
-            )}
 
-            {/* Percentage Scale Summary */}
-            {qSum.percentageStats && (
-              <div className="mt-5 space-y-5">
-                <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-slate-200 bg-slate-200 sm:grid-cols-4">
-                  <div className="bg-sky-50/70 p-4 text-center">
-                    <p className="font-mono text-[11px] uppercase tracking-wider text-[#0369A1]">
-                      Rata-rata
-                    </p>
-                    <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#0F172A]">
-                      {qSum.percentageStats.average}%
-                    </p>
-                  </div>
-                  <div className="bg-white p-4 text-center">
-                    <p className="font-mono text-[11px] uppercase tracking-wider text-slate-600">
-                      Median
-                    </p>
-                    <p className="mt-1 font-mono text-xl font-medium tabular-nums text-[#0F172A]">
-                      {qSum.percentageStats.median}%
-                    </p>
-                  </div>
-                  <div className="bg-white p-4 text-center">
-                    <p className="font-mono text-[11px] uppercase tracking-wider text-slate-600">
-                      Minimum
-                    </p>
-                    <p className="mt-1 font-mono text-xl font-medium tabular-nums text-[#0F172A]">
-                      {qSum.percentageStats.min}%
-                    </p>
-                  </div>
-                  <div className="bg-white p-4 text-center">
-                    <p className="font-mono text-[11px] uppercase tracking-wider text-slate-600">
-                      Maksimum
-                    </p>
-                    <p className="mt-1 font-mono text-xl font-medium tabular-nums text-[#0F172A]">
-                      {qSum.percentageStats.max}%
-                    </p>
-                  </div>
-                </div>
+              {qSum.type === "multiple_choice" && (
+                <p className="mt-1 text-xs text-[#52525B]">
+                  Responden dapat memilih lebih dari satu opsi; persentase
+                  dihitung terhadap jumlah responden yang menjawab (n=
+                  {qSum.totalAnswered}).
+                </p>
+              )}
 
-                <div className="space-y-2.5">
-                  <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                    Distribusi Interval Persentase
-                  </p>
-                  {qSum.percentageStats.buckets.map((b) => (
-                    <div key={b.label} className="flex items-center gap-3">
-                      <span className="w-24 shrink-0 font-mono text-xs text-slate-700">
-                        {b.label}
-                      </span>
-                      <div className="h-2.5 flex-1 overflow-hidden rounded-xs bg-slate-100">
+              {/* Option Choice & Multiple Choice Bars */}
+              {qSum.optionStats && (
+                <div className="mt-5 max-w-2xl space-y-3.5">
+                  {qSum.optionStats.map((opt) => (
+                    <div key={opt.option}>
+                      <div className="flex items-baseline justify-between text-sm">
+                        <span className="text-[#18181B]">{opt.option}</span>
+                        <span className="font-mono text-xs tabular-nums text-[#52525B]">
+                          {opt.count} ({opt.percentage}%)
+                        </span>
+                      </div>
+                      <div className="mt-1.5 h-2 w-full overflow-hidden rounded-xs bg-[#F4F4F2]">
                         <div
-                          className="h-full bg-[#0F172A] transition-all duration-300"
-                          style={{ width: `${Math.min(100, b.percentage)}%` }}
+                          className="h-full bg-[#0F5C6E] transition-all duration-300"
+                          style={{
+                            width: `${Math.min(100, opt.percentage)}%`,
+                          }}
                         />
                       </div>
-                      <span className="w-24 shrink-0 text-right font-mono text-xs tabular-nums text-slate-700">
-                        {b.count} ({b.percentage}%)
-                      </span>
                     </div>
                   ))}
                 </div>
-              </div>
-            )}
-          </div>
-        ))}
+              )}
+
+              {/* Percentage Scale Summary */}
+              {qSum.percentageStats && (
+                <div className="mt-5 grid gap-8 lg:grid-cols-12">
+                  <dl className="grid grid-cols-2 gap-4 rounded-md border border-[#E4E4E7] bg-white p-5 lg:col-span-5">
+                    <div>
+                      <dt className="font-mono text-[10px] uppercase tracking-wider text-[#0F5C6E]">
+                        Rata-rata (Mean)
+                      </dt>
+                      <dd className="mt-1 font-mono text-2xl font-medium tabular-nums text-[#18181B]">
+                        {qSum.percentageStats.average}%
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="font-mono text-[10px] uppercase tracking-wider text-[#52525B]">
+                        Median
+                      </dt>
+                      <dd className="mt-1 font-mono text-2xl font-medium tabular-nums text-[#18181B]">
+                        {qSum.percentageStats.median}%
+                      </dd>
+                    </div>
+                    <div className="border-t border-[#F4F4F2] pt-3">
+                      <dt className="font-mono text-[10px] uppercase tracking-wider text-[#52525B]">
+                        Minimum
+                      </dt>
+                      <dd className="mt-1 font-mono text-lg tabular-nums text-[#18181B]">
+                        {qSum.percentageStats.min}%
+                      </dd>
+                    </div>
+                    <div className="border-t border-[#F4F4F2] pt-3">
+                      <dt className="font-mono text-[10px] uppercase tracking-wider text-[#52525B]">
+                        Maksimum
+                      </dt>
+                      <dd className="mt-1 font-mono text-lg tabular-nums text-[#18181B]">
+                        {qSum.percentageStats.max}%
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <div className="space-y-2.5 lg:col-span-7">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#52525B]">
+                      Distribusi Kuintil Persentase
+                    </p>
+                    {qSum.percentageStats.buckets.map((b) => (
+                      <div key={b.label} className="flex items-center gap-3">
+                        <span className="w-24 shrink-0 font-mono text-xs text-[#52525B]">
+                          {b.label}
+                        </span>
+                        <div className="h-2 flex-1 overflow-hidden rounded-xs bg-[#F4F4F2]">
+                          <div
+                            className="h-full bg-[#18181B] transition-all duration-300"
+                            style={{
+                              width: `${Math.min(100, b.percentage)}%`,
+                            }}
+                          />
+                        </div>
+                        <span className="w-24 shrink-0 text-right font-mono text-xs tabular-nums text-[#52525B]">
+                          {b.count} ({b.percentage}%)
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
       </section>
 
-      {/* Individual Responses Table */}
-      <section className="space-y-3">
+      {/* Individual Responses Data Table */}
+      <section className="border-t border-[#E4E4E7] pt-10">
+        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#0F5C6E]">
+          02 · Data Mentah
+        </p>
         <h2
           id="responses-table-caption"
-          className="text-2xl font-semibold text-[#0F172A]"
+          className="mt-1 text-2xl font-semibold tracking-[-0.02em] text-[#18181B]"
         >
-          Tabel Data Responden ({data.responses.length})
+          Tabel Jawaban Responden ({data.responses.length})
         </h2>
 
-        {data.responses.length === 0 ? (
-          <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
-            Belum ada responden yang mengisi kuesioner ini. Bagikan tautan
-            responden untuk mulai mengumpulkan data.
-          </div>
-        ) : (
-          <div
-            tabIndex={0}
-            role="region"
-            aria-labelledby="responses-table-caption"
-            className="table-wrapper"
-          >
-            <table className="responsive-results-table">
-              <caption className="sr-only">
-                Daftar jawaban responden untuk survey {data.survey.title}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Responden</th>
-                  <th scope="col">Waktu Kirim</th>
-                  {data.survey.questions.map((q, idx) => (
-                    <th key={q.id} scope="col">
-                      #{idx + 1} {q.prompt}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {data.responses.map((r) => (
-                  <tr key={r.id}>
-                    <th scope="row">{r.respondentName || "Anonim"}</th>
-                    <td data-label="Waktu Kirim" className="font-mono text-xs">
-                      {new Date(r.submittedAt).toLocaleString("id-ID", {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </td>
-                    {data.survey.questions.map((q, idx) => {
-                      const val = r.answers[q.id];
-                      let display = "—";
-                      if (Array.isArray(val)) {
-                        display = val.length > 0 ? val.join(", ") : "—";
-                      } else if (typeof val === "number") {
-                        display = `${val}%`;
-                      } else if (typeof val === "string" && val) {
-                        display = val;
-                      }
-                      return (
-                        <td
-                          key={q.id}
-                          data-label={`#${idx + 1} ${q.prompt}`}
-                        >
-                          {display}
-                        </td>
-                      );
-                    })}
+        <div className="mt-5">
+          {data.responses.length === 0 ? (
+            <div className="rounded-md border border-[#E4E4E7] bg-white p-8 text-center text-sm text-[#52525B]">
+              Belum ada tanggapan yang masuk. Bagikan tautan responden untuk
+              mulai mengumpulkan data.
+            </div>
+          ) : (
+            <div
+              tabIndex={0}
+              role="region"
+              aria-labelledby="responses-table-caption"
+              className="table-wrapper"
+            >
+              <table className="responsive-results-table">
+                <caption className="sr-only">
+                  Daftar jawaban responden untuk {data.survey.title}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Responden</th>
+                    <th scope="col">Waktu Kirim</th>
+                    {data.survey.questions.map((q, idx) => (
+                      <th key={q.id} scope="col">
+                        #{idx + 1} {q.prompt}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                </thead>
+                <tbody>
+                  {data.responses.map((r) => (
+                    <tr key={r.id}>
+                      <th scope="row">{r.respondentName || "Anonim"}</th>
+                      <td data-label="Waktu Kirim" className="font-mono text-xs">
+                        {new Date(r.submittedAt).toLocaleString("id-ID", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </td>
+                      {data.survey.questions.map((q, idx) => {
+                        const val = r.answers[q.id];
+                        let display = "—";
+                        if (Array.isArray(val)) {
+                          display = val.length > 0 ? val.join(", ") : "—";
+                        } else if (typeof val === "number") {
+                          display = `${val}%`;
+                        } else if (typeof val === "string" && val) {
+                          display = val;
+                        }
+                        return (
+                          <td
+                            key={q.id}
+                            data-label={`#${idx + 1} ${q.prompt}`}
+                          >
+                            {display}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </section>
     </div>
   );

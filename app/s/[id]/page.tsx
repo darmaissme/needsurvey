@@ -11,12 +11,12 @@ export async function generateMetadata({
   const { id } = await params;
   const survey = await getSurvey(id);
   if (!survey) {
-    return { title: "Survey Tidak Ditemukan — NeedSurvey" };
+    return { title: "Instrumen Tidak Ditemukan — NeedSurvey" };
   }
   return {
     title: `${survey.title} — NeedSurvey`,
     description:
-      survey.description || "Isi survey publik ini melalui tautan NeedSurvey.",
+      survey.description || "Formulir kuesioner resmi NeedSurvey.",
   };
 }
 
@@ -30,15 +30,15 @@ async function PublicSurveyLoader({
 
   if (!survey) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 text-center sm:px-6">
-        <div className="rounded-lg border border-slate-200 border-t-4 border-t-[#0F172A] bg-white p-10">
-          <p className="font-mono text-[11px] uppercase tracking-widest text-slate-500">
+      <div className="mx-auto max-w-[680px] px-5 py-16 text-center sm:px-6">
+        <div className="rounded-md border border-[#E4E4E7] bg-white p-10">
+          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#52525B]">
             Status Tautan
           </p>
-          <h1 className="mt-2 text-2xl font-semibold text-[#0F172A]">
-            Survey Tidak Ditemukan
+          <h1 className="mt-2 text-2xl font-semibold text-[#18181B]">
+            Instrumen Survey Tidak Ditemukan
           </h1>
-          <p className="mt-2 text-sm text-slate-600">
+          <p className="mt-2.5 text-sm leading-relaxed text-[#52525B]">
             Tautan kuesioner ini tidak valid, sudah ditutup, atau telah dihapus
             oleh penyelenggara.
           </p>
@@ -51,7 +51,7 @@ async function PublicSurveyLoader({
   void _hidden;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-[680px] px-5 py-8 sm:px-6 sm:py-10">
       <PublicSurveyForm survey={publicSurvey} />
     </div>
   );
@@ -65,10 +65,11 @@ export default function PublicSurveyPage({
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
-            Memuat survey...
-          </div>
+        <div className="mx-auto max-w-[680px] space-y-6 px-5 py-10 sm:px-6">
+          <div className="h-7 w-2/3 animate-pulse rounded-sm bg-[#E4E4E7]" />
+          <div className="h-4 w-full animate-pulse rounded-sm bg-[#F4F4F2]" />
+          <div className="h-32 w-full animate-pulse rounded-md bg-[#F4F4F2]" />
+          <div className="h-32 w-full animate-pulse rounded-md bg-[#F4F4F2]" />
         </div>
       }
     >

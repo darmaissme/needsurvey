@@ -142,7 +142,10 @@ export async function POST(
       } else if (q.type === "rating_scale") {
         const minV = q.minValue ?? 1;
         const maxV = q.maxValue ?? 5;
-        if (val !== undefined && val !== null && val !== "") {
+        const naLabel = q.naLabel || "Belum pernah";
+        if (q.allowNA && val === naLabel) {
+          sanitizedAnswers[q.id] = naLabel;
+        } else if (val !== undefined && val !== null && val !== "") {
           const num = Number(val);
           if (!Number.isInteger(num) || num < minV || num > maxV) {
             return NextResponse.json(
@@ -160,7 +163,10 @@ export async function POST(
           );
         }
       } else if (q.type === "percentage_scale") {
-        if (val !== undefined && val !== null && val !== "") {
+        const naLabel = q.naLabel || "Belum pernah";
+        if (q.allowNA && val === naLabel) {
+          sanitizedAnswers[q.id] = naLabel;
+        } else if (val !== undefined && val !== null && val !== "") {
           const num = Number(val);
           if (!Number.isFinite(num) || num < 0 || num > 100) {
             return NextResponse.json(
@@ -277,27 +283,32 @@ export async function POST(
         }
       } else if (q.type === "ranking") {
         const opts = q.options ?? [];
-        const arr = Array.isArray(val)
-          ? val.filter((item): item is string => typeof item === "string")
-          : [];
-        const unique = Array.from(new Set(arr)).filter((o) =>
-          opts.includes(o)
-        );
-        if (unique.length > 0) {
-          if (unique.length !== opts.length) {
+        const naLabel = q.naLabel || "Belum pernah";
+        if (q.allowNA && val === naLabel) {
+          sanitizedAnswers[q.id] = naLabel;
+        } else {
+          const arr = Array.isArray(val)
+            ? val.filter((item): item is string => typeof item === "string")
+            : [];
+          const unique = Array.from(new Set(arr)).filter((o) =>
+            opts.includes(o)
+          );
+          if (unique.length > 0) {
+            if (unique.length !== opts.length) {
+              return NextResponse.json(
+                {
+                  error: `Urutan peringkat untuk "${q.prompt}" harus mencakup seluruh pilihan tanpa duplikasi.`,
+                },
+                { status: 400 }
+              );
+            }
+            sanitizedAnswers[q.id] = unique;
+          } else if (q.required) {
             return NextResponse.json(
-              {
-                error: `Urutan peringkat untuk "${q.prompt}" harus mencakup seluruh pilihan tanpa duplikasi.`,
-              },
+              { error: `Pertanyaan "${q.prompt}" wajib diurutkan.` },
               { status: 400 }
             );
           }
-          sanitizedAnswers[q.id] = unique;
-        } else if (q.required) {
-          return NextResponse.json(
-            { error: `Pertanyaan "${q.prompt}" wajib diurutkan.` },
-            { status: 400 }
-          );
         }
       }
     }

@@ -242,6 +242,10 @@ export async function POST(request: Request) {
           maxValue,
           minLabel: (raw.minLabel ?? "").trim() || undefined,
           maxLabel: (raw.maxLabel ?? "").trim() || undefined,
+          allowNA: Boolean(raw.allowNA),
+          naLabel: raw.allowNA
+            ? (raw.naLabel ?? "").trim() || "Belum pernah"
+            : undefined,
         });
       } else if (type === "percentage_scale") {
         const step = Number(raw.step);
@@ -250,6 +254,10 @@ export async function POST(request: Request) {
           minLabel: (raw.minLabel ?? "").trim() || "0% (Sangat Rendah)",
           maxLabel: (raw.maxLabel ?? "").trim() || "100% (Sangat Tinggi)",
           step: [1, 5, 10].includes(step) ? step : 5,
+          allowNA: Boolean(raw.allowNA),
+          naLabel: raw.allowNA
+            ? (raw.naLabel ?? "").trim() || "Belum pernah"
+            : undefined,
         });
       } else if (type === "numeric_input") {
         const minValue = parseOptionalNumber(raw.minValue);
@@ -330,6 +338,10 @@ export async function POST(request: Request) {
         sanitizedQuestions.push({
           ...base,
           options,
+          allowNA: Boolean(raw.allowNA),
+          naLabel: raw.allowNA
+            ? (raw.naLabel ?? "").trim() || "Belum pernah"
+            : undefined,
         });
       }
     }

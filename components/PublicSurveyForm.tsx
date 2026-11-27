@@ -170,6 +170,7 @@ export default function PublicSurveyForm({
       q.type === "rating_scale" ||
       q.type === "numeric_input"
     ) {
+      if (q.allowNA && val === (q.naLabel || "Belum pernah")) return true;
       return typeof val === "number" && Number.isFinite(val);
     }
     if (q.type === "matrix_scale") {
@@ -179,6 +180,7 @@ export default function PublicSurveyForm({
       return rows.length > 0 && rows.every((r) => Boolean(rec[r]));
     }
     if (q.type === "ranking") {
+      if (q.allowNA && val === (q.naLabel || "Belum pernah")) return true;
       return Array.isArray(val) && val.length > 0 && Boolean(rankingTouched[q.id] || !q.required);
     }
     return false;
@@ -224,7 +226,8 @@ export default function PublicSurveyForm({
     }
 
     if (q.type === "ranking") {
-      if (q.required && (!Array.isArray(val) || val.length === 0)) {
+      if (q.allowNA && val === (q.naLabel || "Belum pernah")) return null;
+      if (q.required && (!Array.isArray(val) || val.length === 0 || !rankingTouched[q.id])) {
         return "Mohon konfirmasi urutan prioritas.";
       }
       return null;
@@ -772,12 +775,14 @@ export default function PublicSurveyForm({
                     {q.type === "rating_scale" && (() => {
                       const minV = q.minValue ?? 1;
                       const maxV = q.maxValue ?? 5;
+                      const naLabel = q.naLabel || "Belum pernah";
+                      const isNA = q.allowNA && currentVal === naLabel;
                       const steps = Array.from(
                         { length: maxV - minV + 1 },
                         (_, i) => minV + i
                       );
                       return (
-                        <div className="mt-4">
+                        <div className="mt-4 space-y-3">
                           <div className="flex flex-wrap gap-2">
                             {steps.map((num) => {
                               const selected = currentVal === num;
@@ -799,7 +804,7 @@ export default function PublicSurveyForm({
                             })}
                           </div>
                           {(q.minLabel || q.maxLabel) && (
-                            <div className="mt-2 flex items-center justify-between text-xs text-[#52525B]">
+                            <div className="flex items-center justify-between text-xs text-[#52525B]">
                               <span>
                                 {minV} — {q.minLabel}
                               </span>
@@ -807,6 +812,22 @@ export default function PublicSurveyForm({
                                 {maxV} — {q.maxLabel}
                               </span>
                             </div>
+                          )}
+                          {q.allowNA && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setAnswer(q.id, isNA ? null : naLabel)
+                              }
+                              aria-pressed={isNA}
+                              className={`inline-flex items-center gap-2 rounded-md border px-3.5 py-2 text-xs font-medium transition-colors duration-150 ${
+                                isNA
+                                  ? "border-[#0F5C6E] bg-[#F0F9FA] text-[#0F5C6E]"
+                                  : "border-dashed border-[#D4D4D8] bg-[#FAFAF9] text-[#52525B] hover:border-[#0F5C6E]"
+                              }`}
+                            >
+                              {naLabel}
+                            </button>
                           )}
                         </div>
                       );
@@ -816,6 +837,8 @@ export default function PublicSurveyForm({
                     {q.type === "percentage_scale" && (
                       <div className="mt-4 rounded-md border border-[#E4E4E7] bg-white p-5">
                         {(() => {
+                          const naLabel = q.naLabel || "Belum pernah";
+                          const isNA = q.allowNA && currentVal === naLabel;
                           const isRated = typeof currentVal === "number";
                           const sliderVal = isRated ? currentVal : 50;
                           const sliderId = `${q.id}_slider`;
@@ -826,19 +849,25 @@ export default function PublicSurveyForm({
                                   htmlFor={sliderId}
                                   className="text-xs font-medium text-[#52525B]"
                                 >
-                                  {isRated
-                                    ? "Nilai persentase terpilih"
-                                    : "Geser pengukur atau pilih persentase di bawah"}
+                                  {isNA
+                                    ? `Dipilih: ${naLabel}`
+                                    : isRated
+                                      ? "Nilai persentase terpilih"
+                                      : "Geser pengukur atau pilih persentase di bawah"}
                                 </label>
                                 <output
                                   htmlFor={sliderId}
                                   className={`rounded-sm px-2.5 py-1 font-mono text-sm font-medium tabular-nums ${
-                                    isRated
+                                    isRated || isNA
                                       ? "bg-[#0F5C6E] text-white"
                                       : "bg-[#F4F4F2] text-[#52525B]"
                                   }`}
                                 >
-                                  {isRated ? `${sliderVal}%` : "Belum dinilai"}
+                                  {isNA
+                                    ? naLabel
+                                    : isRated
+                                      ? `${sliderVal}%`
+                                      : "Belum dinilai"}
                                 </output>
                               </div>
 
@@ -851,9 +880,11 @@ export default function PublicSurveyForm({
                                   step={q.step ?? 5}
                                   value={sliderVal}
                                   aria-valuetext={
-                                    isRated
-                                      ? `${sliderVal} persen`
-                                      : "Belum dinilai"
+                                    isNA
+                                      ? naLabel
+                                      : isRated
+                                        ? `${sliderVal} persen`
+                                        : "Belum dinilai"
                                   }
                                   onChange={(e) =>
                                     setAnswer(q.id, Number(e.target.value))
@@ -894,6 +925,21 @@ export default function PublicSurveyForm({
                                     {preset}%
                                   </button>
                                 ))}
+                                {q.allowNA && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setAnswer(q.id, isNA ? null : naLabel)
+                                    }
+                                    className={`ml-auto rounded-sm px-2.5 py-1 text-xs font-medium transition-colors duration-200 ${
+                                      isNA
+                                        ? "bg-[#0F5C6E] text-white"
+                                        : "border border-dashed border-[#D4D4D8] bg-[#FAFAF9] text-[#52525B] hover:border-[#0F5C6E]"
+                                    }`}
+                                  >
+                                    {naLabel}
+                                  </button>
+                                )}
                               </div>
                             </>
                           );
@@ -1051,66 +1097,94 @@ export default function PublicSurveyForm({
                     )}
 
                     {/* 12. Ranking */}
-                    {q.type === "ranking" && (
-                      <div className="mt-4 space-y-2">
-                        <p className="text-xs text-[#52525B]">
-                          Gunakan panah untuk mengurutkan dari prioritas
-                          tertinggi (#1) ke terendah.
-                        </p>
-                        {(Array.isArray(currentVal)
-                          ? (currentVal as string[])
-                          : []
-                        ).map((item, rIdx, arr) => (
-                          <div
-                            key={item}
-                            className="flex items-center justify-between gap-3 rounded-md border border-[#E4E4E7] bg-white px-4 py-2.5"
-                          >
-                            <div className="flex items-center gap-3">
-                              <span className="flex h-6 w-6 items-center justify-center rounded-sm bg-[#F4F4F2] font-mono text-xs font-semibold text-[#0F5C6E]">
-                                {rIdx + 1}
-                              </span>
-                              <span className="text-[15px] text-[#18181B]">
-                                {item}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={() => moveRankingItem(q.id, rIdx, -1)}
-                                disabled={rIdx === 0}
-                                aria-label={`Naikkan peringkat ${item}`}
-                                className="rounded-sm border border-[#E4E4E7] p-1.5 text-[#52525B] hover:bg-[#F4F4F2] disabled:opacity-30"
+                    {q.type === "ranking" && (() => {
+                      const naLabel = q.naLabel || "Belum pernah";
+                      const isNA = q.allowNA && currentVal === naLabel;
+                      const list = Array.isArray(currentVal)
+                        ? (currentVal as string[])
+                        : [...(q.options ?? [])];
+                      return (
+                        <div className="mt-4 space-y-2">
+                          <p className="text-xs text-[#52525B]">
+                            Gunakan panah untuk mengurutkan dari prioritas
+                            tertinggi (#1) ke terendah.
+                          </p>
+                          <div className={isNA ? "space-y-2 opacity-45 pointer-events-none" : "space-y-2"}>
+                            {list.map((item, rIdx, arr) => (
+                              <div
+                                key={item}
+                                className="flex items-center justify-between gap-3 rounded-md border border-[#E4E4E7] bg-white px-4 py-2.5"
                               >
-                                <ArrowUp className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => moveRankingItem(q.id, rIdx, 1)}
-                                disabled={rIdx === arr.length - 1}
-                                aria-label={`Turunkan peringkat ${item}`}
-                                className="rounded-sm border border-[#E4E4E7] p-1.5 text-[#52525B] hover:bg-[#F4F4F2] disabled:opacity-30"
-                              >
-                                <ArrowDown className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
+                                <div className="flex items-center gap-3">
+                                  <span className="flex h-6 w-6 items-center justify-center rounded-sm bg-[#F4F4F2] font-mono text-xs font-semibold text-[#0F5C6E]">
+                                    {rIdx + 1}
+                                  </span>
+                                  <span className="text-[15px] text-[#18181B]">
+                                    {item}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => moveRankingItem(q.id, rIdx, -1)}
+                                    disabled={rIdx === 0}
+                                    aria-label={`Naikkan peringkat ${item}`}
+                                    className="rounded-sm border border-[#E4E4E7] p-1.5 text-[#52525B] hover:bg-[#F4F4F2] disabled:opacity-30"
+                                  >
+                                    <ArrowUp className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => moveRankingItem(q.id, rIdx, 1)}
+                                    disabled={rIdx === arr.length - 1}
+                                    aria-label={`Turunkan peringkat ${item}`}
+                                    className="rounded-sm border border-[#E4E4E7] p-1.5 text-[#52525B] hover:bg-[#F4F4F2] disabled:opacity-30"
+                                  >
+                                    <ArrowDown className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
                           </div>
-                        ))}
-                        {!rankingTouched[q.id] && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setRankingTouched((p) => ({
-                                ...p,
-                                [q.id]: true,
-                              }))
-                            }
-                            className="text-xs font-medium text-[#0F5C6E] hover:underline"
-                          >
-                            Konfirmasi urutan di atas
-                          </button>
-                        )}
-                      </div>
-                    )}
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            {!isNA && !rankingTouched[q.id] && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setRankingTouched((p) => ({
+                                    ...p,
+                                    [q.id]: true,
+                                  }))
+                                }
+                                className="text-xs font-medium text-[#0F5C6E] hover:underline"
+                              >
+                                Konfirmasi urutan di atas
+                              </button>
+                            )}
+                            {q.allowNA && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (isNA) {
+                                    setAnswer(q.id, [...(q.options ?? [])]);
+                                  } else {
+                                    setAnswer(q.id, naLabel);
+                                  }
+                                }}
+                                aria-pressed={isNA}
+                                className={`rounded-md border px-3.5 py-2 text-xs font-medium transition-colors duration-150 ${
+                                  isNA
+                                    ? "border-[#0F5C6E] bg-[#F0F9FA] text-[#0F5C6E]"
+                                    : "border-dashed border-[#D4D4D8] bg-[#FAFAF9] text-[#52525B] hover:border-[#0F5C6E]"
+                                }`}
+                              >
+                                {naLabel} (pilihan eksklusif, tidak ikut diurutkan)
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {validationErr && (
                       <p

@@ -105,18 +105,22 @@ export default function PublicSurveyForm({ survey }: Props) {
 
   if (submitted) {
     return (
-      <div className="rounded-2xl border border-emerald-200 bg-white p-10 text-center shadow-sm sm:p-14">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-          <CheckCircle2 className="h-9 w-9" />
+      <div className="rounded-lg border border-slate-200 border-t-4 border-t-[#0F172A] bg-white p-10 text-center sm:p-14">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700">
+          <CheckCircle2 className="h-7 w-7" />
         </div>
-        <h2 className="mt-5 text-2xl font-bold text-slate-900">
-          Terima Kasih!
-        </h2>
-        <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-slate-600">
-          Jawaban Anda untuk survey <strong>{survey.title}</strong> telah
-          berhasil direkam. Masukan Anda sangat berarti bagi kami.
+        <p className="mt-5 font-mono text-[11px] uppercase tracking-widest text-slate-600">
+          Konfirmasi Pengiriman
         </p>
-        <p className="mt-4 text-xs text-slate-400">
+        <h2 className="mt-1.5 text-3xl font-semibold text-[#0F172A]">
+          Terima Kasih
+        </h2>
+        <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-600">
+          Jawaban Anda untuk kuesioner{" "}
+          <strong className="text-[#0F172A]">{survey.title}</strong> telah
+          berhasil direkam. Partisipasi Anda sangat berarti bagi riset kami.
+        </p>
+        <p className="mt-6 border-t border-slate-200 pt-5 text-xs text-slate-500">
           Anda dapat menutup halaman ini sekarang.
         </p>
       </div>
@@ -125,29 +129,32 @@ export default function PublicSurveyForm({ survey }: Props) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
-      {/* Header Card */}
-      <div className="rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 bg-white p-6 shadow-sm sm:p-8">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+      {/* Clinical Header Card */}
+      <div className="rounded-lg border border-slate-200 border-t-4 border-t-[#0F172A] bg-white p-6 sm:p-8">
+        <p className="font-mono text-[11px] font-medium uppercase tracking-widest text-[#0369A1]">
+          Kuesioner Resmi
+        </p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#0F172A]">
           {survey.title}
         </h1>
         {survey.description && (
-          <p className="mt-2.5 whitespace-pre-line text-sm leading-relaxed text-slate-600">
+          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-600">
             {survey.description}
           </p>
         )}
-        <p className="mt-4 text-xs text-slate-500">
-          <span className="font-semibold text-red-600">*</span> Menandakan
+        <p className="mt-5 border-t border-slate-100 pt-4 text-xs text-slate-600">
+          <span className="font-semibold text-red-700">*</span> Menandakan
           pertanyaan wajib diisi
         </p>
       </div>
 
       {/* Optional Respondent Name */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+      <div className="rounded-lg border border-slate-200 bg-white p-6">
         <label
           htmlFor="respondent-name"
-          className="block text-sm font-semibold text-slate-800"
+          className="block text-sm font-bold text-[#0F172A]"
         >
-          Nama / Inisial Anda (Opsional)
+          Nama / Inisial Responden (Opsional)
         </label>
         <input
           id="respondent-name"
@@ -155,8 +162,8 @@ export default function PublicSurveyForm({ survey }: Props) {
           maxLength={100}
           value={respondentName}
           onChange={(e) => setRespondentName(e.target.value)}
-          placeholder="Kosongkan jika ingin anonim"
-          className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          placeholder="Kosongkan apabila ingin mengisi secara anonim"
+          className="mt-2 w-full rounded-md border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#020617] placeholder:text-slate-500 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/15"
         />
       </div>
 
@@ -171,45 +178,47 @@ export default function PublicSurveyForm({ survey }: Props) {
             id={`question-card-${q.id}`}
             aria-invalid={showInvalid ? "true" : "false"}
             aria-describedby={showInvalid ? `err-${q.id}` : undefined}
-            className={`rounded-2xl border bg-white p-6 shadow-xs transition-colors ${
+            className={`rounded-lg border bg-white p-6 transition-colors duration-200 ${
               showInvalid
                 ? "border-red-400 bg-red-50/30"
                 : "border-slate-200"
             }`}
           >
             <div className="flex items-start justify-between gap-3">
-              <legend className="text-base font-semibold text-slate-900">
-                <span className="mr-1.5 text-indigo-600">{idx + 1}.</span>
+              <legend className="font-formal text-xl font-semibold leading-snug text-[#0F172A]">
+                <span className="mr-2 font-mono text-sm font-medium text-[#0369A1]">
+                  {String(idx + 1).padStart(2, "0")}.
+                </span>
                 {q.prompt}
-                {q.required && <span className="ml-1 text-red-600">*</span>}
+                {q.required && <span className="ml-1 text-red-700">*</span>}
               </legend>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[10px] font-medium uppercase tracking-wider text-slate-600">
                 {q.type === "option_choice" && (
                   <>
-                    <CircleDot className="h-3 w-3 text-indigo-600" /> Pilih 1
+                    <CircleDot className="h-3 w-3 text-[#0369A1]" /> Pilih 1
                   </>
                 )}
                 {q.type === "multiple_choice" && (
                   <>
-                    <CheckSquare className="h-3 w-3 text-emerald-600" /> Pilih
+                    <CheckSquare className="h-3 w-3 text-[#0369A1]" /> Pilih
                     beberapa
                   </>
                 )}
                 {q.type === "percentage_scale" && (
                   <>
-                    <Percent className="h-3 w-3 text-amber-600" /> Skala Persen
+                    <Percent className="h-3 w-3 text-[#0369A1]" /> Skala Persen
                   </>
                 )}
               </span>
             </div>
 
             {q.description && (
-              <p className="mt-1.5 text-xs text-slate-500">{q.description}</p>
+              <p className="mt-1.5 text-xs text-slate-600">{q.description}</p>
             )}
 
             {/* Option Choice (Radio) */}
             {q.type === "option_choice" && (
-              <div className="mt-4 space-y-2.5">
+              <div className="mt-4 space-y-2">
                 {(q.options ?? []).map((opt, optIdx) => {
                   const checked = currentVal === opt;
                   const inputId = `${q.id}_opt_${optIdx}`;
@@ -217,10 +226,10 @@ export default function PublicSurveyForm({ survey }: Props) {
                     <label
                       key={inputId}
                       htmlFor={inputId}
-                      className={`branded-choice-label flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm transition-colors ${
+                      className={`branded-choice-label flex items-center gap-3 rounded-md border px-4 py-3 text-sm transition-colors duration-200 ${
                         checked
-                          ? "border-indigo-500 bg-indigo-50/70 font-medium text-indigo-950"
-                          : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                          ? "border-[#0369A1] bg-sky-50/60 font-semibold text-[#0F172A]"
+                          : "border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50"
                       }`}
                     >
                       <input
@@ -241,7 +250,7 @@ export default function PublicSurveyForm({ survey }: Props) {
 
             {/* Multiple Choice (Checkbox) */}
             {q.type === "multiple_choice" && (
-              <div className="mt-4 space-y-2.5">
+              <div className="mt-4 space-y-2">
                 {(q.options ?? []).map((opt, optIdx) => {
                   const selectedList = Array.isArray(currentVal)
                     ? currentVal
@@ -252,10 +261,10 @@ export default function PublicSurveyForm({ survey }: Props) {
                     <label
                       key={inputId}
                       htmlFor={inputId}
-                      className={`branded-choice-label flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm transition-colors ${
+                      className={`branded-choice-label flex items-center gap-3 rounded-md border px-4 py-3 text-sm transition-colors duration-200 ${
                         checked
-                          ? "border-indigo-500 bg-indigo-50/70 font-medium text-indigo-950"
-                          : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                          ? "border-[#0369A1] bg-sky-50/60 font-semibold text-[#0F172A]"
+                          : "border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50"
                       }`}
                     >
                       <input
@@ -276,7 +285,7 @@ export default function PublicSurveyForm({ survey }: Props) {
 
             {/* Percentage Scale (0% - 100% Slider) */}
             {q.type === "percentage_scale" && (
-              <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50/80 p-4 sm:p-5">
+              <div className="mt-5 rounded-md border border-slate-200 bg-slate-50/80 p-5">
                 {(() => {
                   const numVal =
                     typeof currentVal === "number" ? currentVal : 50;
@@ -286,13 +295,13 @@ export default function PublicSurveyForm({ survey }: Props) {
                       <div className="flex items-center justify-between gap-2">
                         <label
                           htmlFor={sliderId}
-                          className="text-xs font-medium text-slate-600"
+                          className="text-xs font-semibold text-slate-700"
                         >
-                          Geser untuk memilih persentase:
+                          Tentukan persentase penilaian:
                         </label>
                         <output
                           htmlFor={sliderId}
-                          className="rounded-xl bg-indigo-600 px-3.5 py-1 text-lg font-bold tabular-nums text-white shadow-xs"
+                          className="rounded-md bg-[#0F172A] px-3 py-1 font-mono text-base font-medium tabular-nums text-white"
                         >
                           {numVal}%
                         </output>
@@ -321,21 +330,21 @@ export default function PublicSurveyForm({ survey }: Props) {
                         />
                       </div>
 
-                      <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
+                      <div className="mt-1 flex items-center justify-between text-xs text-slate-600">
                         <span>{q.minLabel || "0%"}</span>
                         <span>{q.maxLabel || "100%"}</span>
                       </div>
 
-                      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                      <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
                         {[0, 25, 50, 75, 100].map((preset) => (
                           <button
                             key={preset}
                             type="button"
                             onClick={() => setPercentageAnswer(q.id, preset)}
-                            className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                            className={`rounded-md px-2.5 py-1 font-mono text-xs font-medium transition-colors duration-200 ${
                               numVal === preset
-                                ? "bg-indigo-600 text-white"
-                                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+                                ? "bg-[#0369A1] text-white"
+                                : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
                             }`}
                           >
                             {preset}%
@@ -351,10 +360,10 @@ export default function PublicSurveyForm({ survey }: Props) {
             {showInvalid && (
               <p
                 id={`err-${q.id}`}
-                className="mt-3 flex items-center gap-1.5 text-xs font-medium text-red-600"
+                className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-red-700"
               >
                 <AlertCircle className="h-4 w-4 shrink-0" />
-                Pertanyaan ini wajib diisi sebelum mengirim survey.
+                Pertanyaan ini wajib diisi sebelum mengirim kuesioner.
               </p>
             )}
           </fieldset>
@@ -364,21 +373,21 @@ export default function PublicSurveyForm({ survey }: Props) {
       {error && (
         <div
           role="alert"
-          className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="flex items-center gap-2 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"
         >
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      <div className="flex items-center justify-end">
+      <div className="flex items-center justify-end pt-2">
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-md bg-[#0369A1] px-6 py-3 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#075985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0369A1] disabled:opacity-60"
         >
           <Send className="h-4 w-4" />
-          {submitting ? "Mengirim Jawaban..." : "Kirim Jawaban Survey"}
+          {submitting ? "Mengirim Jawaban..." : "Kirim Jawaban"}
         </button>
       </div>
     </form>

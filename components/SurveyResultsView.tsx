@@ -135,25 +135,25 @@ export default function SurveyResultsView({ surveyId, token }: Props) {
 
   if (loading && !data) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
-        Memuat hasil survey...
+      <div className="rounded-lg border border-slate-200 bg-white p-12 text-center text-sm text-slate-600">
+        Memuat laporan hasil survey...
       </div>
     );
   }
 
   if (error || !data) {
     return (
-      <div className="rounded-2xl border border-red-200 bg-white p-8 text-center shadow-sm">
-        <AlertCircle className="mx-auto h-10 w-10 text-red-500" />
-        <h1 className="mt-3 text-xl font-bold text-slate-900">
-          Tidak Dapat Membuka Hasil
+      <div className="rounded-lg border border-red-200 bg-white p-8 text-center">
+        <AlertCircle className="mx-auto h-10 w-10 text-red-700" />
+        <h1 className="mt-3 text-2xl font-semibold text-[#0F172A]">
+          Tidak Dapat Membuka Laporan
         </h1>
         <p className="mt-2 text-sm text-slate-600">
-          {error ?? "Pastikan Anda membuka link dashboard hasil yang benar."}
+          {error ?? "Pastikan Anda membuka link laporan hasil yang benar."}
         </p>
         <Link
           href="/surveys"
-          className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+          className="mt-5 inline-flex items-center gap-1.5 rounded-md bg-[#0369A1] px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#075985]"
         >
           <ArrowLeft className="h-4 w-4" /> Kembali ke Daftar Survey
         </Link>
@@ -175,21 +175,24 @@ export default function SurveyResultsView({ surveyId, token }: Props) {
 
   return (
     <div className="space-y-8">
-      {/* Top Bar */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      {/* Header & Controls */}
+      <div className="rounded-lg border border-slate-200 bg-white p-6 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <Link
               href="/surveys"
-              className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-800"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#0369A1] transition-colors duration-200 hover:text-[#075985]"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> Kembali ke Daftar Survey
             </Link>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
+            <p className="mt-3 font-mono text-[11px] uppercase tracking-widest text-slate-500">
+              Laporan Hasil · ID {data.survey.id}
+            </p>
+            <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[#0F172A]">
               {data.survey.title}
             </h1>
             {data.survey.description && (
-              <p className="mt-1 text-sm text-slate-600">
+              <p className="mt-1.5 text-sm text-slate-600">
                 {data.survey.description}
               </p>
             )}
@@ -199,30 +202,30 @@ export default function SurveyResultsView({ surveyId, token }: Props) {
             <button
               type="button"
               onClick={copyPublicUrl}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors duration-200 hover:bg-slate-50"
             >
               {copied ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-emerald-600" /> URL Disalin
+                  <Check className="h-3.5 w-3.5 text-emerald-700" /> URL Disalin
                 </>
               ) : (
                 <>
-                  <Copy className="h-3.5 w-3.5" /> Salin URL Publik
+                  <Copy className="h-3.5 w-3.5" /> Salin Link Responden
                 </>
               )}
             </button>
             <Link
               href={`/s/${surveyId}`}
               target="_blank"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors duration-200 hover:bg-slate-50"
             >
-              Buka Survey <ExternalLink className="h-3.5 w-3.5" />
+              Formulir <ExternalLink className="h-3.5 w-3.5" />
             </Link>
             <button
               type="button"
               onClick={fetchResults}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors duration-200 hover:bg-slate-50"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
@@ -233,33 +236,37 @@ export default function SurveyResultsView({ surveyId, token }: Props) {
               type="button"
               onClick={exportCsv}
               disabled={data.responses.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#0369A1] px-3.5 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-[#075985] disabled:opacity-40"
             >
               <Download className="h-3.5 w-3.5" /> Unduh CSV
             </button>
           </div>
         </div>
 
-        {/* Summary KPIs */}
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-            <p className="text-xs font-medium text-slate-500">Total Responden</p>
-            <p className="mt-1 flex items-center gap-2 text-2xl font-bold text-slate-900">
-              <Users className="h-5 w-5 text-indigo-600" />
+        {/* Clinical KPI Strip */}
+        <div className="mt-6 grid gap-px overflow-hidden rounded-md border border-slate-200 bg-slate-200 sm:grid-cols-3">
+          <div className="bg-slate-50/70 p-4">
+            <p className="font-mono text-[11px] uppercase tracking-wider text-slate-600">
+              Total Responden
+            </p>
+            <p className="mt-1.5 flex items-center gap-2 font-mono text-2xl font-medium tabular-nums text-[#0F172A]">
+              <Users className="h-5 w-5 text-[#0369A1]" />
               {data.totalResponses}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-            <p className="text-xs font-medium text-slate-500">
+          <div className="bg-slate-50/70 p-4">
+            <p className="font-mono text-[11px] uppercase tracking-wider text-slate-600">
               Jumlah Pertanyaan
             </p>
-            <p className="mt-1 text-2xl font-bold text-slate-900">
+            <p className="mt-1.5 font-mono text-2xl font-medium tabular-nums text-[#0F172A]">
               {data.survey.questions.length}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-            <p className="text-xs font-medium text-slate-500">Respon Terbaru</p>
-            <p className="mt-1 text-base font-bold text-slate-900">
+          <div className="bg-slate-50/70 p-4">
+            <p className="font-mono text-[11px] uppercase tracking-wider text-slate-600">
+              Respon Terbaru
+            </p>
+            <p className="mt-2 font-mono text-sm font-medium text-[#0F172A]">
               {latestSubmission}
             </p>
           </div>
@@ -268,61 +275,63 @@ export default function SurveyResultsView({ surveyId, token }: Props) {
 
       {/* Per-Question Analytics */}
       <section className="space-y-5">
-        <h2 className="text-lg font-bold text-slate-900">
-          Ringkasan per Pertanyaan
+        <h2 className="text-2xl font-semibold text-[#0F172A]">
+          Ringkasan Statistik per Pertanyaan
         </h2>
 
         {data.summary.map((qSum, idx) => (
           <div
             key={qSum.questionId}
-            className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
+            className="rounded-lg border border-slate-200 bg-white p-6"
           >
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <h3 className="text-base font-semibold text-slate-900">
-                <span className="mr-1.5 text-indigo-600">{idx + 1}.</span>
+            <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-4">
+              <h3 className="text-xl font-semibold text-[#0F172A]">
+                <span className="mr-2 font-mono text-sm font-medium text-[#0369A1]">
+                  {String(idx + 1).padStart(2, "0")}.
+                </span>
                 {qSum.prompt}
               </h3>
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[11px] font-medium text-slate-700">
                 {qSum.type === "option_choice" && (
                   <>
-                    <CircleDot className="h-3.5 w-3.5 text-indigo-600" /> Option
+                    <CircleDot className="h-3.5 w-3.5 text-[#0369A1]" /> Option
                     Choice
                   </>
                 )}
                 {qSum.type === "multiple_choice" && (
                   <>
-                    <CheckSquare className="h-3.5 w-3.5 text-emerald-600" />{" "}
+                    <CheckSquare className="h-3.5 w-3.5 text-[#0369A1]" />{" "}
                     Multiple Choice
                   </>
                 )}
                 {qSum.type === "percentage_scale" && (
                   <>
-                    <Percent className="h-3.5 w-3.5 text-amber-600" /> Skala
+                    <Percent className="h-3.5 w-3.5 text-[#0369A1]" /> Skala
                     Persen
                   </>
                 )}
-                <span className="ml-1 text-slate-400">
-                  • {qSum.totalAnswered} jawaban
+                <span className="text-slate-500">
+                  · n={qSum.totalAnswered}
                 </span>
               </span>
             </div>
 
             {/* Option Choice & Multiple Choice Bars */}
             {qSum.optionStats && (
-              <div className="mt-4 space-y-3">
+              <div className="mt-5 space-y-3.5">
                 {qSum.optionStats.map((opt) => (
                   <div key={opt.option}>
                     <div className="flex items-center justify-between text-sm">
-                      <span className="font-medium text-slate-800">
+                      <span className="font-medium text-[#0F172A]">
                         {opt.option}
                       </span>
-                      <span className="tabular-nums text-xs font-semibold text-slate-600">
-                        {opt.count} suara ({opt.percentage}%)
+                      <span className="font-mono text-xs font-medium tabular-nums text-slate-700">
+                        {opt.count} ({opt.percentage}%)
                       </span>
                     </div>
-                    <div className="mt-1.5 h-3 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-xs bg-slate-100">
                       <div
-                        className="h-full rounded-full bg-indigo-600 transition-all duration-300"
+                        className="h-full bg-[#0369A1] transition-all duration-300"
                         style={{ width: `${Math.min(100, opt.percentage)}%` }}
                       />
                     </div>
@@ -333,56 +342,58 @@ export default function SurveyResultsView({ surveyId, token }: Props) {
 
             {/* Percentage Scale Summary */}
             {qSum.percentageStats && (
-              <div className="mt-4 space-y-5">
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <div className="rounded-xl bg-indigo-50 p-3.5 text-center">
-                    <p className="text-xs font-medium text-indigo-700">
+              <div className="mt-5 space-y-5">
+                <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-slate-200 bg-slate-200 sm:grid-cols-4">
+                  <div className="bg-sky-50/70 p-4 text-center">
+                    <p className="font-mono text-[11px] uppercase tracking-wider text-[#0369A1]">
                       Rata-rata
                     </p>
-                    <p className="mt-1 text-2xl font-extrabold tabular-nums text-indigo-900">
+                    <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#0F172A]">
                       {qSum.percentageStats.average}%
                     </p>
                   </div>
-                  <div className="rounded-xl bg-slate-50 p-3.5 text-center">
-                    <p className="text-xs font-medium text-slate-500">Median</p>
-                    <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">
+                  <div className="bg-white p-4 text-center">
+                    <p className="font-mono text-[11px] uppercase tracking-wider text-slate-600">
+                      Median
+                    </p>
+                    <p className="mt-1 font-mono text-xl font-medium tabular-nums text-[#0F172A]">
                       {qSum.percentageStats.median}%
                     </p>
                   </div>
-                  <div className="rounded-xl bg-slate-50 p-3.5 text-center">
-                    <p className="text-xs font-medium text-slate-500">
-                      Terendah
+                  <div className="bg-white p-4 text-center">
+                    <p className="font-mono text-[11px] uppercase tracking-wider text-slate-600">
+                      Minimum
                     </p>
-                    <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">
+                    <p className="mt-1 font-mono text-xl font-medium tabular-nums text-[#0F172A]">
                       {qSum.percentageStats.min}%
                     </p>
                   </div>
-                  <div className="rounded-xl bg-slate-50 p-3.5 text-center">
-                    <p className="text-xs font-medium text-slate-500">
-                      Tertinggi
+                  <div className="bg-white p-4 text-center">
+                    <p className="font-mono text-[11px] uppercase tracking-wider text-slate-600">
+                      Maksimum
                     </p>
-                    <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">
+                    <p className="mt-1 font-mono text-xl font-medium tabular-nums text-[#0F172A]">
                       {qSum.percentageStats.max}%
                     </p>
                   </div>
                 </div>
 
                 <div className="space-y-2.5">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Distribusi Rentang Persentase
+                  <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                    Distribusi Interval Persentase
                   </p>
                   {qSum.percentageStats.buckets.map((b) => (
                     <div key={b.label} className="flex items-center gap-3">
-                      <span className="w-24 shrink-0 text-xs font-medium tabular-nums text-slate-600">
+                      <span className="w-24 shrink-0 font-mono text-xs text-slate-700">
                         {b.label}
                       </span>
-                      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                      <div className="h-2.5 flex-1 overflow-hidden rounded-xs bg-slate-100">
                         <div
-                          className="h-full rounded-full bg-amber-500 transition-all duration-300"
+                          className="h-full bg-[#0F172A] transition-all duration-300"
                           style={{ width: `${Math.min(100, b.percentage)}%` }}
                         />
                       </div>
-                      <span className="w-20 shrink-0 text-right text-xs font-semibold tabular-nums text-slate-600">
+                      <span className="w-24 shrink-0 text-right font-mono text-xs tabular-nums text-slate-700">
                         {b.count} ({b.percentage}%)
                       </span>
                     </div>
@@ -398,15 +409,15 @@ export default function SurveyResultsView({ surveyId, token }: Props) {
       <section className="space-y-3">
         <h2
           id="responses-table-caption"
-          className="text-lg font-bold text-slate-900"
+          className="text-2xl font-semibold text-[#0F172A]"
         >
-          Detail Jawaban Responden ({data.responses.length})
+          Tabel Data Responden ({data.responses.length})
         </h2>
 
         {data.responses.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-            Belum ada responden yang mengisi survey ini. Bagikan URL publik
-            survey Anda untuk mulai mengumpulkan jawaban.
+          <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+            Belum ada responden yang mengisi kuesioner ini. Bagikan tautan
+            responden untuk mulai mengumpulkan data.
           </div>
         ) : (
           <div
@@ -434,7 +445,7 @@ export default function SurveyResultsView({ surveyId, token }: Props) {
                 {data.responses.map((r) => (
                   <tr key={r.id}>
                     <th scope="row">{r.respondentName || "Anonim"}</th>
-                    <td data-label="Waktu Kirim">
+                    <td data-label="Waktu Kirim" className="font-mono text-xs">
                       {new Date(r.submittedAt).toLocaleString("id-ID", {
                         day: "numeric",
                         month: "short",

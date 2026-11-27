@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import type { Metadata } from "next";
 import { getSurvey } from "@/lib/storage";
 import PublicSurveyForm from "@/components/PublicSurveyForm";
@@ -32,20 +31,17 @@ async function PublicSurveyLoader({
   if (!survey) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center sm:px-6">
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 shadow-sm">
-          <h1 className="text-2xl font-bold text-slate-900">
+        <div className="rounded-lg border border-slate-200 border-t-4 border-t-[#0F172A] bg-white p-10">
+          <p className="font-mono text-[11px] uppercase tracking-widest text-slate-500">
+            Status Tautan
+          </p>
+          <h1 className="mt-2 text-2xl font-semibold text-[#0F172A]">
             Survey Tidak Ditemukan
           </h1>
           <p className="mt-2 text-sm text-slate-600">
-            Tautan survey mungkin salah, sudah dihapus, atau belum tersimpan di
-            penyimpanan permanen.
+            Tautan kuesioner ini tidak valid, sudah ditutup, atau telah dihapus
+            oleh penyelenggara.
           </p>
-          <Link
-            href="/"
-            className="mt-6 inline-flex rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
-          >
-            Kembali ke Beranda
-          </Link>
         </div>
       </div>
     );

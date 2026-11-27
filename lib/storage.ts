@@ -13,17 +13,24 @@ interface LocalDb {
   responses: Record<string, SurveyResponse[]>;
 }
 
+function cleanEnvValue(value: string | undefined): string {
+  if (!value) return "";
+  return value.trim().replace(/^["']+|["']+$/g, "").trim();
+}
+
 function getUpstashConfig(): { url: string; token: string } | null {
-  const url =
+  const url = cleanEnvValue(
     process.env.UPSTASH_REDIS_REST_URL ||
-    process.env.KV_REST_API_URL ||
-    process.env.STORAGE_REST_API_URL ||
-    process.env.STORAGE_KV_REST_API_URL;
-  const token =
+      process.env.KV_REST_API_URL ||
+      process.env.STORAGE_REST_API_URL ||
+      process.env.STORAGE_KV_REST_API_URL
+  );
+  const token = cleanEnvValue(
     process.env.UPSTASH_REDIS_REST_TOKEN ||
-    process.env.KV_REST_API_TOKEN ||
-    process.env.STORAGE_REST_API_TOKEN ||
-    process.env.STORAGE_KV_REST_API_TOKEN;
+      process.env.KV_REST_API_TOKEN ||
+      process.env.STORAGE_REST_API_TOKEN ||
+      process.env.STORAGE_KV_REST_API_TOKEN
+  );
   if (url && token) {
     return { url: url.replace(/\/$/, ""), token };
   }
@@ -31,9 +38,10 @@ function getUpstashConfig(): { url: string; token: string } | null {
   for (const [key, val] of Object.entries(process.env)) {
     if (key.endsWith("_REST_API_URL") && val) {
       const prefix = key.slice(0, -"_REST_API_URL".length);
-      const matchingToken = process.env[`${prefix}_REST_API_TOKEN`];
-      if (matchingToken) {
-        return { url: val.replace(/\/$/, ""), token: matchingToken };
+      const matchingToken = cleanEnvValue(process.env[`${prefix}_REST_API_TOKEN`]);
+      const cleanedUrl = cleanEnvValue(val);
+      if (cleanedUrl && matchingToken) {
+        return { url: cleanedUrl.replace(/\/$/, ""), token: matchingToken };
       }
     }
   }

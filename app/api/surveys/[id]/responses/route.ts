@@ -95,8 +95,13 @@ export async function POST(
     );
   } catch (err) {
     console.error("POST /api/surveys/[id]/responses error:", err);
+    const detail = err instanceof Error ? err.message : "";
     return NextResponse.json(
-      { error: "Gagal mengirim jawaban survey." },
+      {
+        error: detail
+          ? `Gagal mengirim jawaban survey: ${detail}`
+          : "Gagal mengirim jawaban survey.",
+      },
       { status: 500 }
     );
   }

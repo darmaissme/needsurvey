@@ -167,8 +167,13 @@ export async function POST(request: Request) {
     );
   } catch (err) {
     console.error("POST /api/surveys error:", err);
+    const detail = err instanceof Error ? err.message : "";
     return NextResponse.json(
-      { error: "Gagal membuat survey. Periksa format data Anda." },
+      {
+        error: detail
+          ? `Gagal membuat survey: ${detail}`
+          : "Gagal membuat survey. Periksa format data Anda.",
+      },
       { status: 500 }
     );
   }

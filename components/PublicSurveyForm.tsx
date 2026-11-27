@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import {
   AlertCircle,
   CheckCircle2,
@@ -106,46 +105,20 @@ export default function PublicSurveyForm({ survey }: Props) {
 
   if (submitted) {
     return (
-      <div className="rounded-2xl border border-emerald-200 bg-white p-8 text-center shadow-sm sm:p-10">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-          <CheckCircle2 className="h-8 w-8" />
+      <div className="rounded-2xl border border-emerald-200 bg-white p-10 text-center shadow-sm sm:p-14">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+          <CheckCircle2 className="h-9 w-9" />
         </div>
-        <h2 className="mt-4 text-2xl font-bold text-slate-900">
+        <h2 className="mt-5 text-2xl font-bold text-slate-900">
           Terima Kasih!
         </h2>
-        <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
+        <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-slate-600">
           Jawaban Anda untuk survey <strong>{survey.title}</strong> telah
-          berhasil direkam.
+          berhasil direkam. Masukan Anda sangat berarti bagi kami.
         </p>
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              setSubmitted(false);
-              setAttemptedSubmit(false);
-              setRespondentName("");
-              const reset: Record<string, AnswerValue> = {};
-              for (const q of survey.questions) {
-                reset[q.id] =
-                  q.type === "percentage_scale"
-                    ? 50
-                    : q.type === "multiple_choice"
-                      ? []
-                      : "";
-              }
-              setAnswers(reset);
-            }}
-            className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            Isi Lagi
-          </button>
-          <Link
-            href="/"
-            className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
-          >
-            Buat Survey Sendiri
-          </Link>
-        </div>
+        <p className="mt-4 text-xs text-slate-400">
+          Anda dapat menutup halaman ini sekarang.
+        </p>
       </div>
     );
   }

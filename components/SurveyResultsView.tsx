@@ -152,10 +152,10 @@ export default function SurveyResultsView({ surveyId, token }: Props) {
           {error ?? "Pastikan Anda membuka link dashboard hasil yang benar."}
         </p>
         <Link
-          href="/"
+          href="/surveys"
           className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
         >
-          <ArrowLeft className="h-4 w-4" /> Kembali ke Beranda
+          <ArrowLeft className="h-4 w-4" /> Kembali ke Daftar Survey
         </Link>
       </div>
     );
@@ -180,10 +180,10 @@ export default function SurveyResultsView({ surveyId, token }: Props) {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <Link
-              href="/"
+              href="/surveys"
               className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-800"
             >
-              <ArrowLeft className="h-3.5 w-3.5" /> Kembali ke Editor
+              <ArrowLeft className="h-3.5 w-3.5" /> Kembali ke Daftar Survey
             </Link>
             <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
               {data.survey.title}

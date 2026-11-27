@@ -5,6 +5,7 @@ import {
   getResponseCount,
   getStorageMode,
   getSurvey,
+  listAllSurveys,
   saveSurvey,
 } from "@/lib/storage";
 import type { Question, QuestionType, Survey } from "@/lib/types";
@@ -18,7 +19,16 @@ const VALID_TYPES = new Set<QuestionType>([
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const idsParam = searchParams.get("ids");
+  const listAll = searchParams.get("all") === "1";
   const storageMode = getStorageMode();
+
+  if (listAll) {
+    const surveys = await listAllSurveys();
+    return NextResponse.json(
+      { storageMode, surveys },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
+  }
 
   if (!idsParam) {
     return NextResponse.json(

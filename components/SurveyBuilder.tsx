@@ -18,12 +18,8 @@ import {
   AlertCircle,
   Info,
 } from "lucide-react";
-import type { QuestionType, SavedSurveyRef, StorageMode } from "@/lib/types";
-import {
-  loadSavedSurveys,
-  removeSurveyFromHistory,
-  saveSurveyToHistory,
-} from "@/lib/local-history";
+import type { QuestionType, StorageMode } from "@/lib/types";
+import { saveSurveyToHistory } from "@/lib/local-history";
 
 interface DraftQuestion {
   localId: string;
@@ -43,14 +39,6 @@ interface PublishedInfo {
   shareUrl: string;
   resultsUrl: string;
   storageMode: StorageMode;
-}
-
-interface LiveSurveyMeta {
-  id: string;
-  title: string;
-  questionCount: number;
-  responseCount: number;
-  createdAt: string;
 }
 
 let draftSeq = 1;
@@ -131,39 +119,20 @@ export default function SurveyBuilder() {
   const [published, setPublished] = useState<PublishedInfo | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  const [savedSurveys, setSavedSurveys] = useState<SavedSurveyRef[]>([]);
-  const [liveMeta, setLiveMeta] = useState<Record<string, LiveSurveyMeta>>({});
   const [storageMode, setStorageMode] = useState<StorageMode | null>(null);
 
   useEffect(() => {
     let active = true;
-    async function hydrateHistory() {
-      const history = loadSavedSurveys();
-      const idsQuery = history.map((s) => s.id).join(",");
+    async function checkStorage() {
       try {
-        const res = await fetch(
-          `/api/surveys${idsQuery ? `?ids=${encodeURIComponent(idsQuery)}` : ""}`,
-          { cache: "no-store" }
-        );
-        const data = (await res.json()) as {
-          storageMode?: StorageMode;
-          surveys?: LiveSurveyMeta[];
-        };
-        if (!active) return;
-        setSavedSurveys(history);
-        if (data.storageMode) setStorageMode(data.storageMode);
-        if (Array.isArray(data.surveys)) {
-          const map: Record<string, LiveSurveyMeta> = {};
-          for (const item of data.surveys) {
-            map[item.id] = item;
-          }
-          setLiveMeta(map);
-        }
+        const res = await fetch("/api/surveys", { cache: "no-store" });
+        const data = (await res.json()) as { storageMode?: StorageMode };
+        if (active && data.storageMode) setStorageMode(data.storageMode);
       } catch {
-        if (active) setSavedSurveys(history);
+        // ignore
       }
     }
-    void hydrateHistory();
+    void checkStorage();
     return () => {
       active = false;
     };
@@ -344,23 +313,12 @@ export default function SurveyBuilder() {
       setPublished(info);
       setStorageMode(info.storageMode);
 
-      const updatedHistory = saveSurveyToHistory({
+      saveSurveyToHistory({
         id: data.survey.id,
         adminToken: data.survey.adminToken,
         title: data.survey.title,
         createdAt: data.survey.createdAt,
       });
-      setSavedSurveys(updatedHistory);
-      setLiveMeta((prev) => ({
-        ...prev,
-        [data.survey!.id]: {
-          id: data.survey!.id,
-          title: data.survey!.title,
-          questionCount: questions.length,
-          responseCount: 0,
-          createdAt: data.survey!.createdAt,
-        },
-      }));
     } catch {
       setError("Terjadi kesalahan jaringan saat menyimpan survey.");
     } finally {
@@ -376,10 +334,6 @@ export default function SurveyBuilder() {
     } catch {
       // Fallback ignored
     }
-  }
-
-  function handleRemoveFromHistory(id: string) {
-    setSavedSurveys(removeSurveyFromHistory(id));
   }
 
   return (
@@ -423,18 +377,26 @@ export default function SurveyBuilder() {
                 {published.title}
               </h2>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setPublished(null);
-                setTitle("");
-                setDescription("");
-                setQuestions([makeDraftQuestion("option_choice")]);
-              }}
-              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Buat Survey Baru
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/surveys"
+                className="rounded-xl border border-emerald-300 bg-white px-4 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-50"
+              >
+                Lihat Daftar Survey
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setPublished(null);
+                  setTitle("");
+                  setDescription("");
+                  setQuestions([makeDraftQuestion("option_choice")]);
+                }}
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Buat Survey Baru
+              </button>
+            </div>
           </div>
 
           <div className="mt-5 grid gap-4 md:grid-cols-2">
@@ -891,102 +853,6 @@ export default function SurveyBuilder() {
           </button>
         </div>
       </form>
-
-      {/* My Surveys History */}
-      <section id="survey-saya" className="scroll-mt-24">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-bold text-slate-900">Survey Saya</h2>
-            <p className="text-sm text-slate-500">
-              Riwayat survey yang Anda buat di browser ini beserta link hasil.
-            </p>
-          </div>
-        </div>
-
-        {savedSurveys.length === 0 ? (
-          <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-            Belum ada survey yang dibuat. Buat survey pertama Anda di atas untuk
-            mendapatkan URL publik dan dashboard hasil.
-          </div>
-        ) : (
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            {savedSurveys.map((item) => {
-              const live = liveMeta[item.id];
-              const origin =
-                typeof window !== "undefined" ? window.location.origin : "";
-              const shareUrl = `${origin}/s/${item.id}`;
-              return (
-                <div
-                  key={item.id}
-                  className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-semibold text-slate-900 line-clamp-2">
-                        {live?.title ?? item.title}
-                      </h3>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveFromHistory(item.id)}
-                        aria-label="Hapus dari daftar riwayat"
-                        className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-red-600"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                      <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 font-semibold text-indigo-700">
-                        {live ? `${live.responseCount} responden` : "Memuat..."}
-                      </span>
-                      {live && <span>• {live.questionCount} pertanyaan</span>}
-                      <span>
-                        •{" "}
-                        {new Date(item.createdAt).toLocaleDateString("id-ID", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-                    <button
-                      type="button"
-                      onClick={() => copyText(`hist-${item.id}`, shareUrl)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
-                    >
-                      {copiedKey === `hist-${item.id}` ? (
-                        <>
-                          <Check className="h-3.5 w-3.5 text-emerald-600" />{" "}
-                          Disalin
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" /> Salin URL Publik
-                        </>
-                      )}
-                    </button>
-                    <Link
-                      href={`/s/${item.id}`}
-                      target="_blank"
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                    >
-                      Buka <ExternalLink className="h-3.5 w-3.5" />
-                    </Link>
-                    <Link
-                      href={`/r/${item.id}?token=${item.adminToken}`}
-                      className="ml-auto inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
-                    >
-                      <BarChart3 className="h-3.5 w-3.5" /> Lihat Hasil
-                    </Link>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
     </div>
   );
 }

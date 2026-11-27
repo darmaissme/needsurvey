@@ -198,6 +198,73 @@ export async function getResponseCount(surveyId: string): Promise<number> {
   return (db.responses[surveyId] ?? []).length;
 }
 
+export async function listAllSurveys(): Promise<
+  Array<{
+    id: string;
+    adminToken: string;
+    title: string;
+    description: string;
+    questionCount: number;
+    responseCount: number;
+    createdAt: string;
+  }>
+> {
+  if (getUpstashConfig()) {
+    const ids = await upstashCommand<string[]>([
+      "LRANGE",
+      "needsurvey:index",
+      0,
+      99,
+    ]);
+    const uniqueIds = Array.from(new Set(ids ?? []));
+    const items = await Promise.all(
+      uniqueIds.map(async (id) => {
+        const survey = await getSurvey(id);
+        if (!survey) return null;
+        const responseCount = await getResponseCount(id);
+        return {
+          id: survey.id,
+          adminToken: survey.adminToken,
+          title: survey.title,
+          description: survey.description,
+          questionCount: survey.questions.length,
+          responseCount,
+          createdAt: survey.createdAt,
+        };
+      })
+    );
+    return items.filter((item): item is NonNullable<typeof item> => item !== null);
+  }
+
+  const db = await readLocalDb();
+  return Object.values(db.surveys)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map((survey) => ({
+      id: survey.id,
+      adminToken: survey.adminToken,
+      title: survey.title,
+      description: survey.description,
+      questionCount: survey.questions.length,
+      responseCount: (db.responses[survey.id] ?? []).length,
+      createdAt: survey.createdAt,
+    }));
+}
+
+export async function deleteSurvey(id: string): Promise<boolean> {
+  if (getUpstashConfig()) {
+    await upstashCommand(["DEL", `needsurvey:survey:${id}`]);
+    await upstashCommand(["DEL", `needsurvey:responses:${id}`]);
+    await upstashCommand(["LREM", "needsurvey:index", 0, id]);
+    return true;
+  }
+  const db = await readLocalDb();
+  if (!db.surveys[id]) return false;
+  delete db.surveys[id];
+  delete db.responses[id];
+  await writeLocalDb(db);
+  return true;
+}
+
 export function computeSummary(
   survey: Survey,
   responses: SurveyResponse[]

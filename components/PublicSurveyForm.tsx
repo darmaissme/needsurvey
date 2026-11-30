@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   Check,
@@ -352,6 +353,21 @@ export default function PublicSurveyForm({
               </>
             )}
           </p>
+          {survey.completionNotice && (
+            <div className="mx-auto mt-6 max-w-lg rounded-md border-2 border-[#DC2626] bg-[#FEF2F2] px-5 py-4 text-left">
+              <p className="font-mono text-xs font-bold uppercase tracking-[0.12em] text-[#DC2626]">
+                {survey.completionNotice.heading}
+              </p>
+              {survey.completionNotice.rewardLabel && (
+                <p className="mt-1 text-xl font-extrabold uppercase tracking-tight text-[#DC2626]">
+                  {survey.completionNotice.rewardLabel}
+                </p>
+              )}
+              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#991B1B]">
+                {survey.completionNotice.message}
+              </p>
+            </div>
+          )}
           <p className="mt-8 border-t border-[#E4E4E7] pt-6 text-xs text-[#52525B]">
             Anda dapat menutup halaman ini sekarang.
           </p>
@@ -367,6 +383,56 @@ export default function PublicSurveyForm({
 
   return (
     <div className="relative">
+      {survey.rewardNotice && (
+        <section
+          role="alert"
+          aria-label="Reward and Honesty Notice"
+          className="mb-8 rounded-md border-2 border-[#DC2626] bg-[#FEF2F2] p-5 shadow-xs sm:p-7"
+        >
+          <div className="flex items-start gap-3 sm:gap-4">
+            <AlertTriangle
+              className="mt-1 h-7 w-7 shrink-0 text-[#DC2626] sm:h-8 sm:w-8"
+              aria-hidden="true"
+            />
+            <div className="min-w-0 flex-1 space-y-2.5 text-[#DC2626]">
+              <h2 className="text-2xl font-extrabold uppercase leading-tight tracking-tight text-[#DC2626] sm:text-3xl">
+                {survey.rewardNotice.headline}
+              </h2>
+              {survey.rewardNotice.subheadline && (
+                <p className="text-xl font-extrabold uppercase leading-tight tracking-tight text-[#DC2626] sm:text-2xl">
+                  {survey.rewardNotice.subheadline}
+                </p>
+              )}
+              {survey.rewardNotice.callToAction && (
+                <p className="pt-1 text-base font-extrabold uppercase leading-snug text-[#DC2626] sm:text-lg">
+                  {survey.rewardNotice.callToAction}
+                </p>
+              )}
+              {survey.rewardNotice.body && (
+                <p className="text-sm font-semibold leading-relaxed text-[#B91C1C] sm:text-[15px]">
+                  {survey.rewardNotice.body}
+                </p>
+              )}
+              {survey.rewardNotice.warning && (
+                <p className="rounded-sm border border-[#DC2626]/40 bg-white/70 px-3.5 py-2.5 text-sm font-extrabold uppercase leading-snug text-[#DC2626] sm:text-base">
+                  {survey.rewardNotice.warning}
+                </p>
+              )}
+              {survey.rewardNotice.note && (
+                <p className="text-sm font-medium leading-relaxed text-[#991B1B]">
+                  {survey.rewardNotice.note}
+                </p>
+              )}
+              {survey.rewardNotice.disclaimer && (
+                <p className="border-t border-[#DC2626]/25 pt-2.5 text-xs font-medium leading-relaxed text-[#991B1B]">
+                  {survey.rewardNotice.disclaimer}
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
       {!previewMode && (
         <div className="sticky top-0 z-20 -mx-5 mb-8 border-b border-[#E4E4E7] bg-[#FAFAF9]/95 px-5 py-2.5 backdrop-blur sm:-mx-6 sm:px-6">
           <div className="flex items-center justify-between text-xs text-[#52525B]">
@@ -461,7 +527,7 @@ export default function PublicSurveyForm({
                       {sec.title}
                     </h2>
                     {sec.description && (
-                      <p className="mt-1 text-xs text-[#52525B]">
+                      <p className="mt-1.5 whitespace-pre-line text-sm font-medium leading-relaxed text-[#3F3F46]">
                         {sec.description}
                       </p>
                     )}
@@ -1201,6 +1267,22 @@ export default function PublicSurveyForm({
             );
           })}
         </div>
+
+        {survey.completionNotice && (
+          <section className="mt-8 rounded-md border-2 border-[#DC2626] bg-[#FEF2F2] p-5 sm:p-6">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.12em] text-[#DC2626]">
+              {survey.completionNotice.heading}
+            </p>
+            {survey.completionNotice.rewardLabel && (
+              <p className="mt-1 text-xl font-extrabold uppercase tracking-tight text-[#DC2626] sm:text-2xl">
+                {survey.completionNotice.rewardLabel}
+              </p>
+            )}
+            <p className="mt-2 whitespace-pre-line text-sm font-medium leading-relaxed text-[#991B1B]">
+              {survey.completionNotice.message}
+            </p>
+          </section>
+        )}
 
         {error && (
           <div

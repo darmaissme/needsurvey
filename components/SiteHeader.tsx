@@ -1,17 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Plus } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { LogOut, Plus } from "lucide-react";
 
 export default function SiteHeader() {
   const pathname = usePathname();
+  const router = useRouter();
   const isRespondentPage = pathname.startsWith("/s/");
+  const isLoginPage = pathname === "/login";
 
-  if (isRespondentPage) {
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  }
+
+  if (isRespondentPage || isLoginPage) {
     return (
       <header className="border-b border-[#E4E4E7] bg-[#FAFAF9]">
-        <div className="mx-auto flex max-w-[680px] items-center justify-between px-5 py-4 sm:px-6">
+        <div
+          className={`mx-auto flex items-center justify-between px-5 py-4 sm:px-6 ${
+            isRespondentPage ? "max-w-[680px]" : "max-w-[1120px]"
+          }`}
+        >
           <div className="flex items-center gap-2.5 text-[#18181B]">
             <span className="inline-block h-2.5 w-2.5 rounded-xs bg-[#0F5C6E]" />
             <span className="text-sm font-semibold tracking-tight">
@@ -19,7 +31,7 @@ export default function SiteHeader() {
             </span>
           </div>
           <span className="font-mono text-[11px] uppercase tracking-widest text-[#52525B]">
-            Instrumen Penilaian
+            {isLoginPage ? "Portal Admin" : "Instrumen Penilaian"}
           </span>
         </div>
       </header>
@@ -28,9 +40,7 @@ export default function SiteHeader() {
 
   const navLinkClass = (active: boolean) =>
     `relative px-3 py-1.5 text-sm font-medium transition-colors duration-200 ${
-      active
-        ? "text-[#18181B]"
-        : "text-[#52525B] hover:text-[#18181B]"
+      active ? "text-[#18181B]" : "text-[#52525B] hover:text-[#18181B]"
     }`;
 
   return (
@@ -69,11 +79,20 @@ export default function SiteHeader() {
           </Link>
           <Link
             href="/create"
-            className="ml-2 inline-flex items-center gap-1.5 rounded-md bg-[#0F5C6E] px-3.5 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-[#0B4654] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F5C6E]"
+            className="ml-1 inline-flex items-center gap-1.5 rounded-md bg-[#0F5C6E] px-3.5 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-[#0B4654] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F5C6E]"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Survey Baru</span>
           </Link>
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="Keluar dari portal admin"
+            className="ml-1 inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-2 text-xs font-medium text-[#52525B] transition-colors duration-200 hover:border-[#D4D4D8] hover:text-[#18181B]"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Keluar</span>
+          </button>
         </nav>
       </div>
     </header>

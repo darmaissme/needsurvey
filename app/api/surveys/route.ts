@@ -17,6 +17,8 @@ import type {
   Question,
   QuestionType,
   Survey,
+  SurveyCompletionNotice,
+  SurveyRewardNotice,
   SurveySection,
 } from "@/lib/types";
 
@@ -84,6 +86,8 @@ export async function POST(request: Request) {
     const body = (await request.json()) as {
       title?: string;
       description?: string;
+      rewardNotice?: Partial<SurveyRewardNotice>;
+      completionNotice?: Partial<SurveyCompletionNotice>;
       status?: "draft" | "active";
       collectRespondentName?: boolean;
       sections?: Partial<SurveySection>[];
@@ -346,11 +350,53 @@ export async function POST(request: Request) {
       }
     }
 
+    let sanitizedRewardNotice: SurveyRewardNotice | undefined;
+    if (body.rewardNotice && typeof body.rewardNotice === "object") {
+      const headline = (body.rewardNotice.headline ?? "").trim().slice(0, 200);
+      if (headline) {
+        sanitizedRewardNotice = {
+          headline,
+          subheadline:
+            (body.rewardNotice.subheadline ?? "").trim().slice(0, 200) ||
+            undefined,
+          callToAction:
+            (body.rewardNotice.callToAction ?? "").trim().slice(0, 300) ||
+            undefined,
+          body:
+            (body.rewardNotice.body ?? "").trim().slice(0, 600) || undefined,
+          warning:
+            (body.rewardNotice.warning ?? "").trim().slice(0, 300) || undefined,
+          note:
+            (body.rewardNotice.note ?? "").trim().slice(0, 600) || undefined,
+          disclaimer:
+            (body.rewardNotice.disclaimer ?? "").trim().slice(0, 600) ||
+            undefined,
+        };
+      }
+    }
+
+    let sanitizedCompletionNotice: SurveyCompletionNotice | undefined;
+    if (body.completionNotice && typeof body.completionNotice === "object") {
+      const heading = (body.completionNotice.heading ?? "").trim().slice(0, 200);
+      const message = (body.completionNotice.message ?? "").trim().slice(0, 1200);
+      if (heading && message) {
+        sanitizedCompletionNotice = {
+          heading,
+          rewardLabel:
+            (body.completionNotice.rewardLabel ?? "").trim().slice(0, 200) ||
+            undefined,
+          message,
+        };
+      }
+    }
+
     const survey: Survey = {
       id: generateShortId(8),
       adminToken: generateToken(),
       title,
       description,
+      rewardNotice: sanitizedRewardNotice,
+      completionNotice: sanitizedCompletionNotice,
       sections: sanitizedSections.length > 0 ? sanitizedSections : undefined,
       questions: sanitizedQuestions,
       status: body.status === "draft" ? "draft" : "active",

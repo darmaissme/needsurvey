@@ -64,11 +64,29 @@ export interface Question {
 
 export type SurveyStatus = "draft" | "active" | "closed";
 
+export interface SurveyRewardNotice {
+  headline: string;
+  subheadline?: string;
+  callToAction?: string;
+  body?: string;
+  warning?: string;
+  note?: string;
+  disclaimer?: string;
+}
+
+export interface SurveyCompletionNotice {
+  heading: string;
+  rewardLabel?: string;
+  message: string;
+}
+
 export interface Survey {
   id: string;
   adminToken: string;
   title: string;
   description: string;
+  rewardNotice?: SurveyRewardNotice;
+  completionNotice?: SurveyCompletionNotice;
   sections?: SurveySection[];
   questions: Question[];
   status?: SurveyStatus;
